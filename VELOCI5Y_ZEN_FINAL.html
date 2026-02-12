@@ -1,0 +1,3358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VELOCI5Y - Parkour Combat Arena</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght:700;900&family=Rajdhani:wght:500;700&display=swap');
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: 'Rajdhani', sans-serif;
+      background: #000;
+    }
+    
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+      color: #fff;
+    }
+    
+    #crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 4px;
+      height: 4px;
+      background: #00ff88;
+      border-radius: 50%;
+      box-shadow: 0 0 10px #00ff88, 0 0 20px #00ff88;
+    }
+    
+    #crosshair::before,
+    #crosshair::after {
+      content: '';
+      position: absolute;
+      background: #00ff88;
+    }
+    
+    #crosshair::before {
+      width: 20px;
+      height: 2px;
+      top: 1px;
+      left: -10px;
+    }
+    
+    #crosshair::after {
+      width: 2px;
+      height: 20px;
+      top: -10px;
+      left: 1px;
+    }
+    
+    #stats {
+      position: absolute;
+      top: 30px;
+      left: 30px;
+      font-family: 'Orbitron', monospace;
+      text-shadow: 0 0 10px rgba(0,255,136,0.5);
+    }
+    
+    #stats div {
+      margin-bottom: 8px;
+      font-size: 18px;
+      letter-spacing: 1px;
+    }
+    
+    #health-bar {
+      width: 200px;
+      height: 25px;
+      background: rgba(0,0,0,0.7);
+      border: 2px solid #00ff88;
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 0 15px rgba(0,255,136,0.3);
+    }
+    
+    #health-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #00ff88, #00cc66);
+      transition: width 0.3s;
+      box-shadow: inset 0 0 10px rgba(255,255,255,0.3);
+    }
+    
+    #weapon-info {
+      position: absolute;
+      bottom: 30px;
+      right: 30px;
+      text-align: right;
+      font-family: 'Orbitron', monospace;
+      text-shadow: 0 0 10px rgba(0,255,136,0.5);
+    }
+    
+    .weapon-name {
+      font-size: 28px;
+      font-weight: 900;
+      color: #00ff88;
+      margin-bottom: 5px;
+      letter-spacing: 2px;
+    }
+    
+    .ammo {
+      font-size: 22px;
+      color: #fff;
+      letter-spacing: 1px;
+    }
+    
+    .cooldown {
+      font-size: 18px;
+      color: #ff6b6b;
+      animation: pulse 0.5s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
+    #speed-indicator {
+      position: absolute;
+      bottom: 30px;
+      left: 30px;
+      font-family: 'Orbitron', monospace;
+      font-size: 24px;
+      color: #00ff88;
+      text-shadow: 0 0 10px rgba(0,255,136,0.5);
+    }
+    
+    #slide-indicator {
+      position: absolute;
+      bottom: 70px;
+      left: 30px;
+      font-family: 'Orbitron', monospace;
+      font-size: 28px;
+      color: #ff00ff;
+      text-shadow: 0 0 15px rgba(255,0,255,0.8);
+      display: none;
+      animation: slideGlow 0.5s infinite alternate;
+    }
+    
+    @keyframes slideGlow {
+      0% { 
+        text-shadow: 0 0 15px rgba(255,0,255,0.8), 0 0 30px rgba(255,0,255,0.6);
+        transform: scale(1);
+      }
+      100% { 
+        text-shadow: 0 0 25px rgba(255,0,255,1), 0 0 50px rgba(255,0,255,0.8);
+        transform: scale(1.05);
+      }
+    }
+    
+    #instructions {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(135deg, rgba(0,20,40,0.95), rgba(0,40,80,0.95));
+      padding: 40px 60px;
+      border-radius: 20px;
+      text-align: center;
+      border: 3px solid #00ff88;
+      box-shadow: 0 0 40px rgba(0,255,136,0.4), inset 0 0 40px rgba(0,255,136,0.1);
+      max-width: 600px;
+    }
+    
+    #instructions h1 {
+      font-family: 'Orbitron', monospace;
+      font-size: 48px;
+      color: #00ff88;
+      margin-bottom: 30px;
+      text-shadow: 0 0 20px rgba(0,255,136,0.6);
+      letter-spacing: 4px;
+    }
+    
+    #instructions .controls {
+      text-align: left;
+      font-size: 16px;
+      line-height: 1.8;
+      color: #fff;
+      margin-bottom: 30px;
+    }
+    
+    #instructions .controls strong {
+      color: #00ff88;
+      font-weight: 700;
+    }
+    
+    #instructions button {
+      background: linear-gradient(135deg, #00ff88, #00cc66);
+      border: none;
+      padding: 15px 40px;
+      font-family: 'Orbitron', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: #000;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 5px 20px rgba(0,255,136,0.4);
+      letter-spacing: 2px;
+    }
+    
+    #instructions button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(0,255,136,0.6);
+    }
+    
+    #neon-toggle {
+      margin-top: 20px;
+      padding: 12px 30px;
+      background: linear-gradient(135deg, #ff00ff, #00ffff);
+      font-size: 18px;
+    }
+    
+    #neon-toggle:hover {
+      background: linear-gradient(135deg, #00ffff, #ff00ff);
+    }
+    
+    #kill-counter {
+      position: absolute;
+      top: 30px;
+      right: 30px;
+      font-family: 'Orbitron', monospace;
+      font-size: 20px;
+      color: #00ff88;
+      text-shadow: 0 0 10px rgba(0,255,136,0.5);
+    }
+    
+    #score-display {
+      position: absolute;
+      top: 60px;
+      right: 30px;
+      font-family: 'Orbitron', monospace;
+      font-size: 20px;
+      color: #00ff88;
+      text-shadow: 0 0 10px rgba(0,255,136,0.5);
+    }
+    
+    #game-over {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(135deg, rgba(0,20,40,0.95), rgba(0,40,80,0.95));
+      padding: 40px 60px;
+      border-radius: 20px;
+      text-align: center;
+      border: 3px solid #ff6b6b;
+      box-shadow: 0 0 40px rgba(255,107,107,0.4), inset 0 0 40px rgba(255,107,107,0.1);
+      display: none;
+      z-index: 1000;
+    }
+    
+    #game-over h1 {
+      font-family: 'Orbitron', monospace;
+      font-size: 56px;
+      color: #ff6b6b;
+      margin-bottom: 20px;
+      text-shadow: 0 0 20px rgba(255,107,107,0.6);
+      letter-spacing: 4px;
+    }
+    
+    #game-over .stats {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 24px;
+      color: #fff;
+      margin: 20px 0;
+    }
+    
+    #game-over .stats .label {
+      color: #00ff88;
+      font-weight: 700;
+    }
+    
+    #game-over button {
+      background: linear-gradient(135deg, #00ff88, #00cc66);
+      border: none;
+      padding: 15px 40px;
+      font-family: 'Orbitron', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: #000;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 5px 20px rgba(0,255,136,0.4);
+      letter-spacing: 2px;
+      margin-top: 20px;
+    }
+    
+    #game-over button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(0,255,136,0.6);
+    }
+    
+    #code-input-container {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    
+    #code-input {
+      background: rgba(0,0,0,0.8);
+      border: 2px solid #00ff88;
+      color: #00ff88;
+      font-family: 'Orbitron', monospace;
+      font-size: 16px;
+      padding: 10px 20px;
+      border-radius: 5px;
+      letter-spacing: 2px;
+      text-align: center;
+      outline: none;
+      text-transform: uppercase;
+    }
+    
+    #code-input::placeholder {
+      color: rgba(0,255,136,0.5);
+    }
+    
+    #achievements-btn {
+      margin-top: 15px;
+      padding: 12px 30px;
+      background: linear-gradient(135deg, #FFD700, #FFA500);
+      font-size: 18px;
+      color: #000;
+    }
+    
+    #achievements-btn:hover {
+      background: linear-gradient(135deg, #FFA500, #FFD700);
+    }
+    
+    #achievements-panel {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(135deg, rgba(0,20,40,0.98), rgba(0,40,80,0.98));
+      padding: 40px;
+      border-radius: 20px;
+      border: 3px solid #FFD700;
+      box-shadow: 0 0 50px rgba(255,215,0,0.5), inset 0 0 40px rgba(255,215,0,0.1);
+      max-width: 800px;
+      max-height: 80vh;
+      overflow-y: auto;
+      display: none;
+      z-index: 1001;
+    }
+    
+    #achievements-panel h2 {
+      font-family: 'Orbitron', monospace;
+      font-size: 42px;
+      color: #FFD700;
+      margin-bottom: 30px;
+      text-align: center;
+      text-shadow: 0 0 20px rgba(255,215,0,0.8);
+      letter-spacing: 3px;
+    }
+    
+    .achievement {
+      background: rgba(0,0,0,0.5);
+      border: 2px solid #333;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 15px;
+      transition: all 0.3s;
+    }
+    
+    .achievement.unlocked {
+      border-color: #FFD700;
+      background: rgba(255,215,0,0.1);
+      box-shadow: 0 0 20px rgba(255,215,0,0.3);
+    }
+    
+    .achievement.locked {
+      opacity: 0.5;
+    }
+    
+    .achievement-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 22px;
+      color: #00ff88;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .achievement.unlocked .achievement-title {
+      color: #FFD700;
+    }
+    
+    .achievement-icon {
+      font-size: 28px;
+    }
+    
+    .achievement-message {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 16px;
+      color: #aaa;
+      font-style: italic;
+      margin-bottom: 8px;
+    }
+    
+    .achievement.unlocked .achievement-message {
+      color: #fff;
+    }
+    
+    .achievement-description {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 18px;
+      color: #00ff88;
+    }
+    
+    #achievements-close {
+      display: block;
+      margin: 30px auto 0;
+      background: linear-gradient(135deg, #ff6b6b, #ff5252);
+      border: none;
+      padding: 12px 40px;
+      font-family: 'Orbitron', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.3s;
+      letter-spacing: 2px;
+    }
+    
+    #achievements-close:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(255,107,107,0.6);
+    }
+    
+    .achievement-popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      background: linear-gradient(135deg, rgba(255,215,0,0.95), rgba(255,165,0,0.95));
+      padding: 30px 40px;
+      border-radius: 15px;
+      border: 3px solid #FFD700;
+      box-shadow: 0 0 60px rgba(255,215,0,0.8);
+      z-index: 2000;
+      animation: achievementPop 3s ease-in-out forwards;
+      pointer-events: none;
+    }
+    
+    @keyframes achievementPop {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+      10% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+      20% { transform: translate(-50%, -50%) scale(1); }
+      80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+    }
+    
+    .achievement-popup h3 {
+      font-family: 'Orbitron', monospace;
+      font-size: 28px;
+      color: #000;
+      margin: 0;
+      text-align: center;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+    
+    #reprieve-ui {
+      position: absolute;
+      top: 120px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      font-family: 'Orbitron', monospace;
+      color: #00ffff;
+      text-shadow: 0 0 10px rgba(0,255,255,0.8);
+    }
+    
+    #reprieve-round {
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+    
+    #reprieve-timer {
+      font-size: 48px;
+      font-weight: 900;
+    }
+    
+    #reprieve-pillars {
+      font-size: 24px;
+      margin-top: 10px;
+    }
+    
+    #repent-text {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Orbitron', monospace;
+      font-size: 64px;
+      font-weight: 900;
+      color: #ff0000;
+      text-shadow: 0 0 30px #ff0000;
+      animation: flash 0.5s infinite;
+      pointer-events: none;
+      z-index: 1000;
+      display: none;
+      letter-spacing: 8px;
+    }
+    
+    @keyframes flash {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    
+    #parry-indicator {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Orbitron', monospace;
+      font-size: 72px;
+      font-weight: 900;
+      color: #00ffff;
+      text-shadow: 0 0 40px #00ffff;
+      pointer-events: none;
+      z-index: 500;
+      display: none;
+    }
+    #zen-ui {
+      position: absolute;
+      top: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      font-family: 'Times New Roman', serif;
+      color: #ffffff;
+      display: none;
+      z-index: 100;
+    }
+    
+    #zen-rank {
+      font-size: 48px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      text-shadow: 0 0 15px rgba(255,255,255,0.8);
+    }
+    
+    #zen-time, #zen-kills {
+      font-size: 24px;
+    }
+    
+    #zen-snooze {
+      position: absolute;
+      top: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Times New Roman', serif;
+      font-size: 18px;
+      color: #ffff00;
+      display: none;
+      z-index: 100;
+    }
+    
+    #zen-fruit-text, #zen-refuse-text {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Times New Roman', serif;
+      text-align: center;
+      display: none;
+      z-index: 500;
+      color: #ffffff;
+    }
+    
+    #zen-fruit-text {
+      font-size: 20px;
+    }
+    
+    #zen-refuse-text {
+      font-size: 180px;
+      color: #ff0000;
+      text-shadow: 0 0 50px rgba(255,0,0,1);
+      font-weight: bold;
+      letter-spacing: 20px;
+    }
+    
+    #zen-persistent-text {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Times New Roman', serif;
+      font-size: 90px;
+      color: #ffff00;
+      text-shadow: 0 0 40px rgba(255,255,0,1);
+      font-weight: bold;
+      letter-spacing: 15px;
+      text-align: center;
+      display: none;
+      z-index: 501;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+  
+  <div id="hud">
+    <div id="crosshair"></div>
+    
+    <div id="stats">
+      <div id="health-bar">
+        <div id="health-fill"></div>
+      </div>
+    </div>
+    
+    <div id="kill-counter">KILLS: <span id="kills">0</span></div>
+    
+    <div id="score-display">SCORE: <span id="score">0</span></div>
+    
+    <div id="weapon-info">
+      <div class="weapon-name" id="weapon-name">REVOLVER</div>
+      <div class="ammo" id="ammo-display">6 / 6</div>
+    </div>
+    
+    <div id="speed-indicator">
+      SPEED: <span id="speed-value">0</span>
+    </div>
+    
+    <div id="slide-indicator">
+      🛝 SLIDING
+    </div>
+    
+    <div id="reprieve-ui" style="display: none;">
+      <div id="reprieve-round">ROUND 1</div>
+      <div id="reprieve-timer">60</div>
+      <div id="reprieve-pillars">PILLARS: 0 / 9</div>
+    </div>
+    
+    <div id="parry-indicator">PARRY!</div>
+  </div>
+  
+  <div id="repent-text">REPENT FOR YOUR SINS</div>
+  
+  <div id="zen-ui">
+    <div id="zen-rank">SUPER F</div>
+    <div id="zen-time">Time: 0s</div>
+    <div id="zen-kills">Kills: 0</div>
+  </div>
+  
+  <div id="zen-tasks" style="position: absolute; top: 120px; left: 50%; transform: translateX(-50%); text-align: center; font-family: 'Times New Roman', serif; color: #ffffff; display: none; font-size: 16px; z-index: 100;">
+    <div style="font-size: 20px; margin-bottom: 5px; text-shadow: 0 0 10px rgba(255,255,255,0.8);">TASKS FOR SALVATION</div>
+    <div id="task-orbs">Purple Orbs: 0/10</div>
+    <div id="task-kills">Enemies: 0/50</div>
+    <div id="task-refuses">Refuses: 0/5</div>
+    <div id="task-walljumps">Wall Jumps: 0/20</div>
+    <div id="task-survival">Survived: 0s/120s</div>
+  </div>
+  
+  <div id="zen-snooze">WHAT A SNOOZE-FEST!</div>
+  <div id="zen-fruit-text">thou has consumed the fruit of knowledge reprimanded by god.</div>
+  <div id="zen-refuse-text">REFUSE</div>
+  <div id="zen-persistent-text">YOU'RE PERSISTENT</div>
+  
+  <div id="instructions">
+    <h1>VELOCI5Y</h1>
+    <div class="controls">
+      <strong>WASD</strong> - Move<br>
+      <strong>SPACE</strong> - Jump / Wall Jump<br>
+      <strong>SHIFT</strong> - Toggle Sprint On/Off<br>
+      <strong>CTRL</strong> - Toggle Slide On/Off (while sprinting)<br>
+      <strong>LEFT CLICK</strong> - Fire / Slash<br>
+      <strong>HOLD CLICK (Katana)</strong> - 6-Hit Combo<br>
+      <strong>1</strong> - Revolver<br>
+      <strong>2</strong> - Rocket Launcher<br>
+      <strong>3</strong> - Katana<br>
+      <strong>4</strong> - Grappling Hook<br>
+      <strong>R</strong> - Manual Reload
+    </div>
+    <div id="code-input-container">
+      <input type="text" id="code-input" maxlength="20" placeholder="Enter Code..." />
+    </div>
+    <button id="startBtn">START GAME</button>
+    <button id="achievements-btn">🏆 ACHIEVEMENTS</button>
+  </div>
+  
+  <div id="achievements-panel">
+    <h2>🏆 ACHIEVEMENTS 🏆</h2>
+    <div id="achievements-list"></div>
+    <button id="achievements-close">CLOSE</button>
+  </div>
+  
+  <div id="game-over">
+    <h1>GAME OVER</h1>
+    <div class="stats">
+      <div><span class="label">FINAL SCORE:</span> <span id="final-score">0</span></div>
+      <div><span class="label">KILLS:</span> <span id="final-kills">0</span></div>
+      <div style="margin-top: 30px; font-size: 32px;"><span class="label">HIGH SCORE:</span> <span id="high-score">0</span></div>
+    </div>
+    <button id="restartBtn">RETURN TO MENU</button>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+
+    // Game state
+    const game = {
+      scene: null,
+      camera: null,
+      renderer: null,
+      controls: null,
+      player: {
+        velocity: new THREE.Vector3(),
+        speed: 30,
+        sprintMultiplier: 1.7,
+        jumpForce: 18,
+        gravity: 40,
+        maxFallSpeed: 80,
+        onGround: false,
+        canDoubleJump: false,
+        wallRunning: false,
+        wallNormal: new THREE.Vector3(),
+        sliding: false,
+        crouching: false,
+        slideTimer: 0,
+        slideDuration: 0.5,
+        slideBoost: 50,
+        slideSpeed: 0,
+        slideFriction: 60,
+        health: 100,
+        maxHealth: 100,
+        normalCameraHeight: 0,
+        crouchCameraHeight: -0.6,
+        slideCameraHeight: -2.5,
+        sprintToggled: false,
+        slideToggled: false
+      },
+      weapons: {
+        revolver: {
+          ammo: 6,
+          maxAmmo: 6,
+          damage: 35,
+          fireRate: 0.2,
+          reloadTime: 3.5,
+          lastShot: 0,
+          reloading: false,
+          reloadStart: 0
+        },
+        rocket: {
+          ammo: 1,
+          maxAmmo: 1,
+          damage: 150,
+          fireRate: 1.0,
+          reloadTime: 5.0,
+          lastShot: 0,
+          reloading: false,
+          reloadStart: 0,
+          explosionRadius: 15
+        },
+        grapple: {
+          active: false,
+          point: new THREE.Vector3(),
+          maxDistance: 100,
+          pullSpeed: 60,
+          line: null
+        },
+        katana: {
+          damage: 30,
+          comboDamage: 999,
+          slashRate: 0.15,
+          lastSlash: 0,
+          comboActive: false,
+          comboStart: 0,
+          comboDuration: 0.8,
+          comboHits: 6,
+          comboCooldown: 5.0,
+          cooldownEnd: 0,
+          hitsDone: 0
+        }
+      },
+      currentWeapon: 'revolver',
+      keys: {},
+      mouseDown: false,
+      enemies: [],
+      projectiles: [],
+      particles: [],
+      explosions: [],
+      platforms: [],
+      walls: [],
+      obstacles: [],
+      kills: 0,
+      score: 0,
+      highScore: parseInt(localStorage.getItem('veloci5y_highscore') || '0'),
+      currentCameraOffset: 0,
+      katanaSlashes: [],
+      neonMode: false,
+      sky: null,
+      reprieveMode: false,
+      reprieve: {
+        enabled: false,
+        round: 1,
+        maxRounds: 30,
+        timer: 60,
+        maxTime: 60,
+        pillarsCollected: 0,
+        totalPillars: 9,
+        pillars: [],
+        entity: null,
+        entityActive: false,
+        entitySpeed: 8,
+        parrying: false,
+        parryTimer: 0,
+        parryDuration: 1.5,
+        repentActive: false
+      },
+      stats: {
+        consecutiveWallJumps: 0,
+        maxConsecutiveWallJumps: 0,
+        totalWallJumps: 0,
+        totalGrapples: 0,
+        katanaCombosUsed: 0,
+        reprieveRoundsCompleted: 0,
+        perfectParries: 0,
+        airKills: 0,
+        slideKills: 0,
+        zenRefuses: 0
+      },
+      zen: {
+        enabled: false,
+        crackTouched: false,
+        crack: null,
+        eye: null,
+        eyeActive: false,
+        eyeSpeed: 80,
+        eyeSpeedIncrement: 8,
+        eyeFrozen: false,
+        eyeFreezeTimer: 0,
+        refusing: false,
+        refuseTimer: 0,
+        refuseDuration: 1.0,
+        survivalTime: 0,
+        rank: 'SUPER F',
+        rankTime: 0,
+        nextRankThreshold: 5,
+        rankIncrement: 3,
+        crucifix: null,
+        crucifixSpawned: false,
+        tasks: {
+          orbsCollected: 0,
+          orbsRequired: 10,
+          enemiesKilled: 0,
+          enemiesRequired: 50,
+          refusesCompleted: 0,
+          refusesRequired: 5,
+          wallJumps: 0,
+          wallJumpsRequired: 20,
+          survivalRequired: 120
+        },
+        orbs: []
+      },
+      achievements: {
+        sugarRush: { unlocked: false, title: 'Sugar Rush', message: 'Your mom told you all that candy was gonna have you bouncing off the walls', description: 'Wall jump off a wall 5 consecutive times' },
+        spiderman: { unlocked: false, title: 'Spiderman', message: 'With great grappling power comes great responsibility', description: 'Use the grappling hook 50 times in one game' },
+        swiftBlade: { unlocked: false, title: 'Swift Blade', message: 'You slice through enemies faster than a hot knife through butter', description: 'Use 10 Katana combos in one game' },
+        centuryClub: { unlocked: false, title: 'Century Club', message: 'A hundred enemies fell. You\'re just getting warmed up', description: 'Kill 100 enemies in one game' },
+        skyAssassin: { unlocked: false, title: 'Sky Assassin', message: 'What goes up must come down... with a bullet in it', description: 'Kill 25 enemies while airborne' },
+        slideShow: { unlocked: false, title: 'Slide Show', message: 'Killing \'em while vibing at ground level', description: 'Kill 15 enemies while sliding' },
+        perfectionist: { unlocked: false, title: 'Perfectionist', message: 'Flawless execution. The entity never stood a chance', description: 'Parry the entity 10 times without getting caught' },
+        survivor: { unlocked: false, title: 'Survivor', message: 'You survived 10 rounds of hell. Most don\'t make it past 1', description: 'Complete 10 rounds of REPRIEVE mode' },
+        hellWalker: { unlocked: false, title: 'Hell Walker', message: 'You walked through hell and didn\'t even break a sweat', description: 'Complete 20 rounds of REPRIEVE mode' },
+        reprieveConqueror: { unlocked: false, title: 'REPRIEVE Conqueror', message: 'You conquered the unconquerable. The entity bows before you', description: 'Complete all 30 rounds of REPRIEVE mode' },
+        uoyPlehLli: { unlocked: false, title: 'uoy pleh ll\'i', message: '...', description: 'claim the crucifix and erase sin' },
+        gninrubLlits: { unlocked: false, title: 'gninrub llits', message: '...', description: 'reach rank s in zen mode' },
+        ytefasOn: { unlocked: false, title: 'ytefas on', message: '...', description: 'survive the eye for 60 seconds' },
+        namowEht: { unlocked: false, title: 'namow eht', message: '...', description: 'refuse the eye 10 times' }
+      },
+      lastTime: 0
+    };
+
+    // Achievement System
+    function loadAchievements() {
+      const saved = localStorage.getItem('veloci5y_achievements');
+      if (saved) {
+        const unlocked = JSON.parse(saved);
+        Object.keys(unlocked).forEach(key => {
+          if (game.achievements[key]) {
+            game.achievements[key].unlocked = unlocked[key];
+          }
+        });
+      }
+    }
+    
+    function saveAchievements() {
+      const unlocked = {};
+      Object.keys(game.achievements).forEach(key => {
+        unlocked[key] = game.achievements[key].unlocked;
+      });
+      localStorage.setItem('veloci5y_achievements', JSON.stringify(unlocked));
+    }
+    
+    function unlockAchievement(key) {
+      if (!game.achievements[key] || game.achievements[key].unlocked) return;
+      
+      game.achievements[key].unlocked = true;
+      saveAchievements();
+      showAchievementPopup(game.achievements[key].title);
+    }
+    
+    function showAchievementPopup(title) {
+      const popup = document.createElement('div');
+      popup.className = 'achievement-popup';
+      popup.innerHTML = `<h3>🏆 ACHIEVEMENT UNLOCKED 🏆</h3><h3>${title}</h3>`;
+      document.body.appendChild(popup);
+      
+      setTimeout(() => {
+        document.body.removeChild(popup);
+      }, 3000);
+    }
+    
+    function checkAchievements() {
+      // Sugar Rush - 5 consecutive wall jumps
+      if (game.stats.maxConsecutiveWallJumps >= 5) {
+        unlockAchievement('sugarRush');
+      }
+      
+      // Spiderman - 50 grapples
+      if (game.stats.totalGrapples >= 50) {
+        unlockAchievement('spiderman');
+      }
+      
+      // Swift Blade - 10 katana combos
+      if (game.stats.katanaCombosUsed >= 10) {
+        unlockAchievement('swiftBlade');
+      }
+      
+      // Century Club - 100 kills
+      if (game.kills >= 100) {
+        unlockAchievement('centuryClub');
+      }
+      
+      // Sky Assassin - 25 air kills
+      if (game.stats.airKills >= 25) {
+        unlockAchievement('skyAssassin');
+      }
+      
+      // Slide Show - 15 slide kills
+      if (game.stats.slideKills >= 15) {
+        unlockAchievement('slideShow');
+      }
+      
+      // Perfectionist - 10 perfect parries
+      if (game.stats.perfectParries >= 10) {
+        unlockAchievement('perfectionist');
+      }
+      
+      // Survivor - 10 reprieve rounds
+      if (game.stats.reprieveRoundsCompleted >= 10) {
+        unlockAchievement('survivor');
+      }
+      
+      // Hell Walker - 20 reprieve rounds
+      if (game.stats.reprieveRoundsCompleted >= 20) {
+        unlockAchievement('hellWalker');
+      }
+      
+      // REPRIEVE Conqueror - 30 reprieve rounds
+      if (game.stats.reprieveRoundsCompleted >= 30) {
+        unlockAchievement('reprieveConqueror');
+      }
+    }
+    
+    function displayAchievements() {
+      const list = document.getElementById('achievements-list');
+      list.innerHTML = '';
+      
+      Object.keys(game.achievements).forEach(key => {
+        const achievement = game.achievements[key];
+        const div = document.createElement('div');
+        div.className = `achievement ${achievement.unlocked ? 'unlocked' : 'locked'}`;
+        div.innerHTML = `
+          <div class="achievement-title">
+            <span class="achievement-icon">${achievement.unlocked ? '🏆' : '🔒'}</span>
+            <span>${achievement.title}</span>
+          </div>
+          <div class="achievement-message">"${achievement.message}"</div>
+          <div class="achievement-description">${achievement.description}</div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    // Initialize Three.js
+    function init() {
+      // Scene
+      game.scene = new THREE.Scene();
+      game.scene.fog = new THREE.Fog(0x87CEEB, 50, 400);
+      
+      // Camera
+      game.camera = new THREE.PerspectiveCamera(
+        90,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        1000
+      );
+      game.camera.position.set(0, 5, 0);
+      
+      // Renderer
+      game.renderer = new THREE.WebGLRenderer({
+        canvas: document.getElementById('gameCanvas'),
+        antialias: true
+      });
+      game.renderer.setSize(window.innerWidth, window.innerHeight);
+      game.renderer.shadowMap.enabled = true;
+      game.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      
+      // Controls
+      game.controls = new PointerLockControls(game.camera, document.body);
+      
+      // Lighting
+      const skyColor = 0x87CEEB;
+      const groundColor = 0x6B8E23;
+      const hemisphereLight = new THREE.HemisphereLight(skyColor, groundColor, 1.2);
+      game.scene.add(hemisphereLight);
+      
+      const sun = new THREE.DirectionalLight(0xFFFFFF, 1.5);
+      sun.position.set(50, 100, 50);
+      sun.castShadow = true;
+      sun.shadow.camera.left = -100;
+      sun.shadow.camera.right = 100;
+      sun.shadow.camera.top = 100;
+      sun.shadow.camera.bottom = -100;
+      sun.shadow.mapSize.width = 2048;
+      sun.shadow.mapSize.height = 2048;
+      game.scene.add(sun);
+      
+      // Sky
+      const skyGeo = new THREE.SphereGeometry(500, 32, 32);
+      const skyMat = new THREE.MeshBasicMaterial({
+        color: 0x87CEEB,
+        side: THREE.BackSide
+      });
+      const sky = new THREE.Mesh(skyGeo, skyMat);
+      game.scene.add(sky);
+      game.sky = sky;
+      
+      // Ground
+      const groundGeo = new THREE.PlaneGeometry(500, 500);
+      const groundMat = new THREE.MeshStandardMaterial({
+        color: 0x228B22,
+        roughness: 0.8
+      });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      game.scene.add(ground);
+      
+      // Create dynamic environment
+      createEnvironment();
+      
+      // Spawn initial enemies
+      for (let i = 0; i < 15; i++) {
+        spawnEnemy();
+      }
+      
+      // Event listeners
+      document.addEventListener('keydown', onKeyDown);
+      document.addEventListener('keyup', onKeyUp);
+      document.addEventListener('mousedown', onMouseDown);
+      document.addEventListener('mouseup', onMouseUp);
+      window.addEventListener('resize', onResize);
+      
+      // Start button
+      document.getElementById('startBtn').addEventListener('click', () => {
+        game.controls.lock();
+        document.getElementById('instructions').style.display = 'none';
+      });
+      
+      // Achievements button
+      document.getElementById('achievements-btn').addEventListener('click', () => {
+        displayAchievements();
+        document.getElementById('achievements-panel').style.display = 'block';
+      });
+      
+      document.getElementById('achievements-close').addEventListener('click', () => {
+        document.getElementById('achievements-panel').style.display = 'none';
+      });
+      
+      // Load achievements
+      loadAchievements();
+      
+      // Code input
+      document.getElementById('code-input').addEventListener('input', (e) => {
+        const code = e.target.value.toUpperCase();
+        if (code === 'PHISROW') {
+          game.reprieveMode = true;
+          e.target.style.borderColor = '#ff00ff';
+          e.target.style.color = '#ff00ff';
+          e.target.value = 'REPRIEVE MODE UNLOCKED';
+          e.target.disabled = true;
+          setTimeout(() => {
+            startReprieveMode();
+            game.controls.lock();
+            document.getElementById('instructions').style.display = 'none';
+          }, 1500);
+        } else if (code === 'YTILIUQNART') {
+          game.zenMode = true;
+          e.target.style.borderColor = '#9966ff';
+          e.target.style.color = '#9966ff';
+          e.target.value = 'ZEN MODE UNLOCKED';
+          e.target.disabled = true;
+          setTimeout(() => {
+            startZenMode();
+            game.controls.lock();
+            document.getElementById('instructions').style.display = 'none';
+          }, 1500);
+        }
+      });
+      
+      // Restart button
+      document.getElementById('restartBtn').addEventListener('click', () => {
+        document.getElementById('game-over').style.display = 'none';
+        document.getElementById('instructions').style.display = 'block';
+        
+        // Reset reprieve mode
+        if (game.reprieve.enabled) {
+          exitReprieveMode();
+        }
+        
+        // Reset code input
+        const codeInput = document.getElementById('code-input');
+        codeInput.value = '';
+        codeInput.disabled = false;
+        codeInput.style.borderColor = '#00ff88';
+        codeInput.style.color = '#00ff88';
+        game.reprieveMode = false;
+        
+        resetGame();
+      });
+      
+      // Neon mode toggle removed - now using Shift+N in game
+      
+      game.controls.addEventListener('unlock', () => {
+        if (game.player.health <= 0) {
+          // Don't show instructions if player died
+          return;
+        }
+        document.getElementById('instructions').style.display = 'block';
+      });
+      
+      // Display high score on load
+      document.getElementById('high-score').textContent = game.highScore;
+    }
+
+    // Reset game
+    function resetGame() {
+      // Reset player
+      game.player.health = game.player.maxHealth;
+      game.player.velocity.set(0, 0, 0);
+      game.camera.position.set(0, 5, 0);
+      game.currentCameraOffset = 0;
+      game.player.sprintToggled = false;
+      game.player.slideToggled = false;
+      game.player.sliding = false;
+      game.player.crouching = false;
+      
+      // Reset weapons
+      game.weapons.revolver.ammo = 6;
+      game.weapons.revolver.reloading = false;
+      game.weapons.rocket.ammo = 1;
+      game.weapons.rocket.reloading = false;
+      game.weapons.katana.comboActive = false;
+      game.weapons.katana.cooldownEnd = 0;
+      detachGrapple();
+      
+      game.currentWeapon = 'revolver';
+      
+      // Reset stats
+      game.kills = 0;
+      game.score = 0;
+      document.getElementById('kills').textContent = '0';
+      document.getElementById('score').textContent = '0';
+      
+      // Reset achievement stats
+      game.stats.consecutiveWallJumps = 0;
+      game.stats.maxConsecutiveWallJumps = 0;
+      game.stats.totalWallJumps = 0;
+      game.stats.totalGrapples = 0;
+      game.stats.katanaCombosUsed = 0;
+      game.stats.reprieveRoundsCompleted = 0;
+      game.stats.perfectParries = 0;
+      game.stats.airKills = 0;
+      game.stats.slideKills = 0;
+      
+      updateUI();
+    }
+    
+    // Toggle neon mode
+    function toggleNeonMode() {
+      if (game.neonMode) {
+        // Enable neon mode
+        game.scene.background = new THREE.Color(0x000000);
+        game.sky.material.color.setHex(0x000000);
+        game.scene.fog = new THREE.Fog(0x000000, 50, 400);
+        
+        // Make platforms neon
+        game.platforms.forEach(platform => {
+          platform.material.emissive.copy(platform.material.color);
+          platform.material.emissiveIntensity = 0.8;
+        });
+        
+        // Make walls neon
+        game.walls.forEach(wall => {
+          wall.material.emissive.copy(wall.material.color);
+          wall.material.emissiveIntensity = 0.8;
+        });
+        
+        // Make obstacles neon
+        game.obstacles.forEach(obstacle => {
+          obstacle.material.emissive.setHex(0xFF00FF);
+          obstacle.material.emissiveIntensity = 1.0;
+        });
+        
+        // Make enemies neon
+        game.enemies.forEach(enemy => {
+          enemy.material.emissive.setHex(0xFF0000);
+          enemy.material.emissiveIntensity = 1.5;
+        });
+      } else {
+        // Disable neon mode
+        game.scene.background = new THREE.Color(0x87CEEB);
+        game.sky.material.color.setHex(0x87CEEB);
+        game.scene.fog = new THREE.Fog(0x87CEEB, 50, 400);
+        
+        // Reset platforms
+        game.platforms.forEach(platform => {
+          platform.material.emissiveIntensity = 0;
+        });
+        
+        // Reset walls
+        game.walls.forEach(wall => {
+          wall.material.emissiveIntensity = 0;
+        });
+        
+        // Reset obstacles
+        game.obstacles.forEach(obstacle => {
+          obstacle.material.emissive.setHex(0x000000);
+          obstacle.material.emissiveIntensity = 0;
+        });
+        
+        // Reset enemies
+        game.enemies.forEach(enemy => {
+          enemy.material.emissive.setHex(0x440000);
+          enemy.material.emissiveIntensity = 0.5;
+        });
+      }
+    }
+
+    // REPRIEVE MODE
+    function startReprieveMode() {
+      game.reprieve.enabled = true;
+      game.reprieve.round = 1;
+      game.reprieve.timer = 60;
+      game.reprieve.maxTime = 60;
+      game.reprieve.pillarsCollected = 0;
+      game.reprieve.totalPillars = 9;
+      game.reprieve.entitySpeed = 30; // Start fast - same as player walking speed
+      game.reprieve.entityActive = false;
+      game.reprieve.repentActive = false;
+      
+      // Enable monochrome mode
+      enableMonochromeMode();
+      
+      // Change enemies to cyan
+      game.enemies.forEach(enemy => {
+        enemy.material.color.setHex(0x00FFFF);
+        enemy.material.emissive.setHex(0x00FFFF);
+        enemy.material.emissiveIntensity = 1.0;
+      });
+      
+      // Spawn pillars
+      spawnPillars();
+      
+      // Show reprieve UI
+      document.getElementById('reprieve-ui').style.display = 'block';
+      updateReprieveUI();
+      
+      // Keep weapon display visible
+      document.getElementById('kill-counter').style.display = 'none';
+    }
+    
+    function enableMonochromeMode() {
+      // Make environment monochrome with BLACK sky
+      game.scene.background = new THREE.Color(0x000000);
+      game.sky.material.color.setHex(0x000000);
+      game.scene.fog = new THREE.Fog(0x000000, 50, 400);
+      
+      // Find and make ground MUCH darker - almost black
+      game.scene.children.forEach(child => {
+        if (child.geometry && child.geometry.type === 'PlaneGeometry' && child.rotation.x < 0) {
+          child.material.color.setHex(0x0a0a0a);
+        }
+      });
+      
+      game.platforms.forEach(platform => {
+        platform.material.color.setHex(0x151515);
+        platform.material.emissiveIntensity = 0;
+      });
+      
+      game.walls.forEach(wall => {
+        wall.material.color.setHex(0x101010);
+        wall.material.emissiveIntensity = 0;
+      });
+      
+      game.obstacles.forEach(obstacle => {
+        obstacle.material.color.setHex(0x0d0d0d);
+        obstacle.material.emissiveIntensity = 0;
+      });
+    }
+    
+    function spawnPillars() {
+      game.reprieve.pillars = [];
+      
+      for (let i = 0; i < game.reprieve.totalPillars; i++) {
+        const pillarGeo = new THREE.CylinderGeometry(0.8, 0.8, 200, 16); // Much taller - extends to sky
+        const pillarMat = new THREE.MeshBasicMaterial({
+          color: 0xFF0000,
+          emissive: 0xFF0000,
+          emissiveIntensity: 2,
+          transparent: true,
+          opacity: 0.9
+        });
+        const pillar = new THREE.Mesh(pillarGeo, pillarMat);
+        
+        // Spawn at random location
+        const angle = (i / game.reprieve.totalPillars) * Math.PI * 2 + Math.random() * 0.5;
+        const distance = 30 + Math.random() * 80;
+        pillar.position.set(
+          game.camera.position.x + Math.cos(angle) * distance,
+          0, // Center at ground level so players can reach it
+          game.camera.position.z + Math.sin(angle) * distance
+        );
+        
+        game.scene.add(pillar);
+        game.reprieve.pillars.push(pillar);
+      }
+    }
+    
+    function spawnEntity() {
+      if (game.reprieve.entity) return;
+      
+      // Create entity using the demonic image as texture
+      const entityGeo = new THREE.PlaneGeometry(12, 12);
+      
+      // Create texture from embedded base64 image
+      const img = new Image();
+      img.onload = () => {
+        const texture = new THREE.Texture(img);
+        texture.needsUpdate = true;
+        
+        const entityMat = new THREE.MeshBasicMaterial({
+          map: texture,
+          transparent: true,
+          side: THREE.DoubleSide,
+          emissive: 0xFF0000,
+          emissiveIntensity: 1.5
+        });
+        
+        const entity = new THREE.Mesh(entityGeo, entityMat);
+        
+        // Spawn high above player
+        entity.position.set(
+          game.camera.position.x,
+          game.camera.position.y + 100,
+          game.camera.position.z
+        );
+        
+        // Add pulsing animation data
+        entity.userData.pulseTime = 0;
+        
+        game.scene.add(entity);
+        game.reprieve.entity = entity;
+        game.reprieve.entityActive = true;
+      };
+      
+      // Embedded demonic entity image
+      img.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIwAAACMCAIAAAAhotZpAAAgAElEQVR4nO29eVxV1f7//9yCcJDDLCJyFFERBYRUFLVEUHNAvWh2u5aVpZlpmZWpN+1WN7OhNG9qaZY2WGpqg2VDTpCKIqI4gYCgzPM8nPM7f+zf3p+9z0EO4tDt3h/PR4+Hj733Wnutvd/rPd/v9xIAALBarVar1Wq1Wq1Wq9VqtVqtVqvVarVarVZrdfr/0v+VWo9w8QAAAABJRU5ErkJggg==';
+    }
+    
+    function updateReprieveMode(dt) {
+      if (!game.reprieve.enabled) return;
+      
+      // Update timer
+      game.reprieve.timer -= dt;
+      
+      // Check pillar collection with LARGER hitbox
+      for (let i = game.reprieve.pillars.length - 1; i >= 0; i--) {
+        const pillar = game.reprieve.pillars[i];
+        const dist = pillar.position.distanceTo(game.camera.position);
+        
+        if (dist < 6) {
+          game.scene.remove(pillar);
+          game.reprieve.pillars.splice(i, 1);
+          game.reprieve.pillarsCollected++;
+          game.score += 75;
+          document.getElementById('score').textContent = game.score;
+          
+          // Visual feedback
+          createParticles(pillar.position, 0xFF0000, 30, 20);
+        }
+      }
+      
+      // Check if round complete
+      if (game.reprieve.pillarsCollected >= game.reprieve.totalPillars) {
+        nextReprieveRound();
+        return;
+      }
+      
+      // Timer ran out - spawn entity
+      if (game.reprieve.timer <= 0 && !game.reprieve.entityActive) {
+        game.reprieve.repentActive = true;
+        document.getElementById('repent-text').style.display = 'block';
+        spawnEntity();
+      }
+      
+      // Update entity
+      if (game.reprieve.entityActive && game.reprieve.entity) {
+        const toPlayer = game.camera.position.clone().sub(game.reprieve.entity.position);
+        const distance = toPlayer.length();
+        
+        // Make entity face camera
+        game.reprieve.entity.lookAt(game.camera.position);
+        
+        // Pulsing animation
+        game.reprieve.entity.userData.pulseTime += dt * 5;
+        const pulse = Math.sin(game.reprieve.entity.userData.pulseTime) * 0.5 + 1.5;
+        game.reprieve.entity.material.emissiveIntensity = pulse * 2;
+        game.reprieve.entity.scale.setScalar(0.8 + pulse * 0.2);
+        
+        // Leave particle trail
+        if (Math.random() < 0.3) {
+          createParticles(game.reprieve.entity.position, 0xFF0000, 3, 5);
+        }
+        
+        // Move toward player
+        if (distance > 1) {
+          toPlayer.normalize();
+          game.reprieve.entity.position.add(toPlayer.multiplyScalar(game.reprieve.entitySpeed * dt));
+        } else {
+          // Entity touched player
+          if (game.reprieve.parrying) {
+            // Parry successful - knock entity back
+            knockbackEntity();
+            showParryIndicator();
+          } else {
+            // Instant death
+            reprieveDeath();
+          }
+        }
+      }
+      
+      // Update parry
+      if (game.reprieve.parrying) {
+        game.reprieve.parryTimer -= dt;
+        if (game.reprieve.parryTimer <= 0) {
+          game.reprieve.parrying = false;
+        }
+      }
+      
+      updateReprieveUI();
+    }
+    
+    function knockbackEntity() {
+      if (!game.reprieve.entity) return;
+      
+      // Calculate direction away from player
+      const awayDir = new THREE.Vector3()
+        .subVectors(game.reprieve.entity.position, game.camera.position)
+        .normalize();
+      
+      // Send entity VERY far away
+      game.reprieve.entity.position.copy(game.camera.position);
+      game.reprieve.entity.position.add(awayDir.multiplyScalar(200));
+      game.reprieve.entity.position.y = game.camera.position.y + 100;
+      
+      // Track perfect parry
+      game.stats.perfectParries++;
+      checkAchievements();
+    }
+    
+    function showParryIndicator() {
+      const indicator = document.getElementById('parry-indicator');
+      indicator.style.display = 'block';
+      setTimeout(() => {
+        indicator.style.display = 'none';
+      }, 500);
+    }
+    
+    function activateParry() {
+      if (game.currentWeapon !== 'katana' || game.reprieve.parrying) return;
+      
+      game.reprieve.parrying = true;
+      game.reprieve.parryTimer = game.reprieve.parryDuration;
+    }
+    
+    function nextReprieveRound() {
+      // Track completion of previous round
+      game.stats.reprieveRoundsCompleted++;
+      checkAchievements();
+      
+      game.reprieve.round++;
+      
+      if (game.reprieve.round > game.reprieve.maxRounds) {
+        // Beat all rounds!
+        reprieveVictory();
+        return;
+      }
+      
+      // Reset for next round
+      game.reprieve.pillarsCollected = 0;
+      game.reprieve.totalPillars = 8 + game.reprieve.round; // 9 in round 1, 10 in round 2, etc.
+      game.reprieve.maxTime = Math.max(30, 60 - game.reprieve.round * 2);
+      game.reprieve.timer = game.reprieve.maxTime;
+      game.reprieve.entitySpeed += 3; // Increase speed significantly each round
+      game.reprieve.entityActive = false;
+      game.reprieve.repentActive = false;
+      
+      document.getElementById('repent-text').style.display = 'none';
+      
+      if (game.reprieve.entity) {
+        game.scene.remove(game.reprieve.entity);
+        game.reprieve.entity = null;
+      }
+      
+      spawnPillars();
+      updateReprieveUI();
+    }
+    
+    function reprieveDeath() {
+      game.player.health = 0;
+      exitReprieveMode();
+      gameOver();
+    }
+    
+    function reprieveVictory() {
+      // Player beat all 30 rounds!
+      exitReprieveMode();
+      game.player.health = 0;
+      gameOver();
+    }
+    
+    function exitReprieveMode() {
+      game.reprieve.enabled = false;
+      game.reprieve.entityActive = false;
+      game.reprieve.repentActive = false;
+      
+      document.getElementById('reprieve-ui').style.display = 'none';
+      document.getElementById('repent-text').style.display = 'none';
+      document.getElementById('kill-counter').style.display = 'block';
+      
+      // Clean up pillars
+      game.reprieve.pillars.forEach(pillar => {
+        game.scene.remove(pillar);
+      });
+      game.reprieve.pillars = [];
+      
+      // Clean up entity
+      if (game.reprieve.entity) {
+        game.scene.remove(game.reprieve.entity);
+        game.reprieve.entity = null;
+      }
+      
+      // Restore normal mode
+      game.scene.background = new THREE.Color(0x87CEEB);
+      game.sky.material.color.setHex(0x87CEEB);
+      game.scene.fog = new THREE.Fog(0x87CEEB, 50, 400);
+      
+      // Restore colorful platform colors
+      const colors = [0xFF6B6B, 0x4ECDC4, 0xFFE66D, 0xFF8E53, 0x95E1D3];
+      game.platforms.forEach(platform => {
+        platform.material.color.setHex(colors[Math.floor(Math.random() * colors.length)]);
+        platform.material.emissiveIntensity = 0;
+      });
+      
+      // Restore colorful wall colors
+      game.walls.forEach(wall => {
+        wall.material.color.setHex(colors[Math.floor(Math.random() * colors.length)]);
+        wall.material.emissiveIntensity = 0;
+      });
+      
+      // Restore red obstacle colors
+      game.obstacles.forEach(obstacle => {
+        obstacle.material.color.setHex(0xFF6B6B);
+        obstacle.material.emissiveIntensity = 0;
+      });
+      
+      // Restore ground color to original vibrant color
+      game.scene.children.forEach(child => {
+        if (child.geometry && child.geometry.type === 'PlaneGeometry' && child.rotation.x < 0) {
+          child.material.color.setHex(0x90EE90);
+        }
+      });
+      
+      // Reset enemies to red
+      game.enemies.forEach(enemy => {
+        enemy.material.color.setHex(0xFF0000);
+        enemy.material.emissive.setHex(0x440000);
+        enemy.material.emissiveIntensity = 0.5;
+      });
+    }
+    
+    function updateReprieveUI() {
+      document.getElementById('reprieve-round').textContent = `ROUND ${game.reprieve.round}`;
+      document.getElementById('reprieve-timer').textContent = Math.max(0, Math.ceil(game.reprieve.timer));
+      document.getElementById('reprieve-pillars').textContent = 
+        `PILLARS: ${game.reprieve.pillarsCollected} / ${game.reprieve.totalPillars}`;
+    }
+
+    // ============ ZEN MODE FUNCTIONS ============
+    
+    function startZenMode() {
+      game.zen.enabled = true;
+      game.zen.crackTouched = false;
+      game.zen.eyeActive = false;
+      game.zen.survivalTime = 0;
+      game.zen.rank = 'SUPER F';
+      game.zen.rankTime = 0;
+      game.zen.nextRankThreshold = 5;
+      game.zen.crucifixSpawned = false;
+      
+      // Dark purple environment
+      game.scene.background = new THREE.Color(0x1a0033);
+      game.sky.material.color.setHex(0x1a0033);
+      game.scene.fog = new THREE.Fog(0x1a0033, 50, 400);
+      
+      game.scene.children.forEach(child => {
+        if (child.geometry && child.geometry.type === 'PlaneGeometry' && child.rotation.x < 0) {
+          child.material.color.setHex(0x663399);
+        }
+      });
+      
+      game.platforms.forEach(platform => {
+        platform.material.color.setHex(0x664488);
+        platform.material.emissiveIntensity = 0;
+      });
+      
+      game.walls.forEach(wall => {
+        wall.material.color.setHex(0x775599);
+        wall.material.emissiveIntensity = 0;
+      });
+      
+      game.obstacles.forEach(obstacle => {
+        obstacle.material.color.setHex(0x553377);
+        obstacle.material.emissiveIntensity = 0;
+      });
+      
+      game.enemies.forEach(enemy => game.scene.remove(enemy));
+      game.enemies = [];
+      
+      spawnCrack();
+      
+      // Don't show UI until crack is touched
+      document.getElementById('zen-ui').style.display = 'none';
+      document.getElementById('kill-counter').style.display = 'none';
+    }
+    
+    function spawnCrack() {
+      const crackGeo = new THREE.CylinderGeometry(3, 3, 1000, 32);
+      const crackMat = new THREE.MeshBasicMaterial({
+        color: 0x9933ff,
+        emissive: 0x9933ff,
+        emissiveIntensity: 3,
+        transparent: true,
+        opacity: 0.8
+      });
+      const crack = new THREE.Mesh(crackGeo, crackMat);
+      crack.position.set(0, 500, 0);
+      game.scene.add(crack);
+      game.zen.crack = crack;
+    }
+    
+    function touchCrack() {
+      if (game.zen.crackTouched) return;
+      
+      console.log("CRACK TOUCHED! Starting ZEN chase..."); // Debug
+      
+      game.zen.crackTouched = true;
+      
+      // Show ZEN UI now
+      document.getElementById('zen-ui').style.display = 'block';
+      document.getElementById('zen-tasks').style.display = 'block';
+      updateZenUI();
+      updateTasksUI();
+      
+      document.getElementById('zen-fruit-text').style.display = 'block';
+      setTimeout(() => {
+        document.getElementById('zen-fruit-text').style.display = 'none';
+      }, 2000);
+      
+      setTimeout(() => {
+        console.log("CALLING spawnEye()..."); // Debug
+        spawnEye();
+      }, 2500);
+      spawnZenEnemies();
+      spawnPurpleOrbs();
+    }
+    
+    function spawnEye() {
+      if (game.zen.eye) return;
+      
+      console.log("SPAWNING EYE ENTITY!"); // Debug log
+      
+      // Create a simple white sphere for the eye (will work immediately)
+      const eyeGeo = new THREE.SphereGeometry(8, 32, 32);
+      const eyeMat = new THREE.MeshBasicMaterial({
+        color: 0xFFFFFF,
+        emissive: 0xFFFFFF,
+        emissiveIntensity: 2
+      });
+      
+      const eye = new THREE.Mesh(eyeGeo, eyeMat);
+      
+      // Spawn behind player
+      const spawnDistance = 100;
+      const forward = new THREE.Vector3();
+      game.camera.getWorldDirection(forward);
+      forward.y = 0;
+      forward.normalize();
+      
+      eye.position.set(
+        game.camera.position.x - forward.x * spawnDistance,
+        game.camera.position.y,
+        game.camera.position.z - forward.z * spawnDistance
+      );
+      
+      eye.userData.pulseTime = 0;
+      
+      game.scene.add(eye);
+      game.zen.eye = eye;
+      game.zen.eyeActive = true;
+      
+      console.log("EYE SPAWNED AT:", eye.position); // Debug log
+    }
+    
+    function spawnZenEnemies() {
+      const count = 30 + Math.floor(Math.random() * 11); // 30-40 enemies now!
+      
+      for (let i = 0; i < count; i++) {
+        setTimeout(() => {
+          const enemyGeo = new THREE.BoxGeometry(2, 2, 2);
+          const enemyMat = new THREE.MeshStandardMaterial({
+            color: 0xFFFFFF,
+            emissive: 0xFFFFFF,
+            emissiveIntensity: 0.5
+          });
+          const enemy = new THREE.Mesh(enemyGeo, enemyMat);
+          
+          const angle = Math.random() * Math.PI * 2;
+          const distance = 30 + Math.random() * 60;
+          enemy.position.set(
+            game.camera.position.x + Math.cos(angle) * distance,
+            2,
+            game.camera.position.z + Math.sin(angle) * distance
+          );
+          
+          enemy.castShadow = true;
+          enemy.userData = {
+            health: 100,
+            maxHealth: 100,
+            speed: 20 + Math.random() * 10, // BRUTAL 20-30 speed!
+            dead: false,
+            respawnTime: 0
+          };
+          
+          game.scene.add(enemy);
+          game.enemies.push(enemy);
+        }, i * 200);
+      }
+    }
+    
+    
+    function spawnPurpleOrbs() {
+      // Spawn 10 purple orbs scattered around the map
+      for (let i = 0; i < 10; i++) {
+        const orbGeo = new THREE.SphereGeometry(1.5, 16, 16);
+        const orbMat = new THREE.MeshBasicMaterial({
+          color: 0x9933ff,
+          emissive: 0x9933ff,
+          emissiveIntensity: 3,
+          transparent: true,
+          opacity: 0.8
+        });
+        const orb = new THREE.Mesh(orbGeo, orbMat);
+        
+        // Random position
+        const angle = (i / 10) * Math.PI * 2;
+        const distance = 50 + Math.random() * 100;
+        orb.position.set(
+          Math.cos(angle) * distance,
+          5 + Math.random() * 30,
+          Math.sin(angle) * distance
+        );
+        
+        orb.userData.bobTime = Math.random() * Math.PI * 2;
+        
+        game.scene.add(orb);
+        game.zen.orbs.push(orb);
+      }
+    }
+    
+    function updateTasksUI() {
+      document.getElementById('task-orbs').textContent = 
+        `Purple Orbs: ${game.zen.tasks.orbsCollected}/${game.zen.tasks.orbsRequired}`;
+      document.getElementById('task-kills').textContent = 
+        `Enemies: ${game.zen.tasks.enemiesKilled}/${game.zen.tasks.enemiesRequired}`;
+      document.getElementById('task-refuses').textContent = 
+        `Refuses: ${game.zen.tasks.refusesCompleted}/${game.zen.tasks.refusesRequired}`;
+      document.getElementById('task-walljumps').textContent = 
+        `Wall Jumps: ${game.zen.tasks.wallJumps}/${game.zen.tasks.wallJumpsRequired}`;
+      document.getElementById('task-survival').textContent = 
+        `Survived: ${Math.floor(game.zen.survivalTime)}s/${game.zen.tasks.survivalRequired}s`;
+    }
+    
+    function checkTasksComplete() {
+      return game.zen.tasks.orbsCollected >= game.zen.tasks.orbsRequired &&
+             game.zen.tasks.enemiesKilled >= game.zen.tasks.enemiesRequired &&
+             game.zen.tasks.refusesCompleted >= game.zen.tasks.refusesRequired &&
+             game.zen.tasks.wallJumps >= game.zen.tasks.wallJumpsRequired &&
+             game.zen.survivalTime >= game.zen.tasks.survivalRequired;
+    }
+    
+    function updateZenMode(dt) {
+      if (!game.zen.enabled) return;
+      
+      if (!game.zen.crackTouched && game.zen.crack) {
+        const dist = game.camera.position.distanceTo(game.zen.crack.position);
+        if (dist < 20) touchCrack();
+      }
+      
+      // Debug: Log ZEN state every few seconds
+      if (Math.floor(game.zen.survivalTime) !== Math.floor(game.zen.survivalTime + dt)) {
+        console.log("ZEN State:", {
+          crackTouched: game.zen.crackTouched,
+          eyeActive: game.zen.eyeActive,
+          survivalTime: game.zen.survivalTime,
+          rank: game.zen.rank,
+          rankTime: game.zen.rankTime,
+          nextThreshold: game.zen.nextRankThreshold
+        });
+      }
+      
+      if (game.zen.crackTouched && game.zen.eyeActive) {
+        game.zen.survivalTime += dt;
+        game.zen.rankTime += dt;
+        
+        // Update orb bobbing animation
+        game.zen.orbs.forEach(orb => {
+          orb.userData.bobTime += dt * 2;
+          orb.position.y += Math.sin(orb.userData.bobTime) * 0.05;
+          orb.rotation.y += dt;
+        });
+        
+        // Check orb collection
+        game.zen.orbs.forEach((orb, index) => {
+          const dist = game.camera.position.distanceTo(orb.position);
+          if (dist < 3) {
+            game.scene.remove(orb);
+            game.zen.orbs.splice(index, 1);
+            game.zen.tasks.orbsCollected++;
+            updateTasksUI();
+          }
+        });
+        
+        if (game.zen.rankTime >= game.zen.nextRankThreshold) {
+          progressRank();
+        }
+        
+        if (game.zen.survivalTime >= 60) {
+          unlockAchievement('ytefasOn');
+        }
+        
+        updateTasksUI();
+      }
+      
+      if (game.zen.eyeActive && game.zen.eye && !game.zen.eyeFrozen) {
+        const toPlayer = game.camera.position.clone().sub(game.zen.eye.position);
+        const distance = toPlayer.length();
+        
+        game.zen.eye.lookAt(game.camera.position);
+        
+        // Calculate distance for 0.8 second warning (speed * 0.8) - BRUTAL!
+        const warningDistance = game.zen.eyeSpeed * 0.8;
+        
+        // Show REFUSE warning when eye is close
+        if (distance <= warningDistance && distance > 1) {
+          document.getElementById('zen-refuse-text').style.display = 'block';
+        } else {
+          document.getElementById('zen-refuse-text').style.display = 'none';
+        }
+        
+        if (distance > 1) {
+          toPlayer.normalize();
+          
+          // BRUTAL: Eye accelerates as it gets closer (1.0x to 1.5x speed multiplier)
+          const proximityMultiplier = 1.0 + (1 - Math.min(distance / 100, 1)) * 0.5;
+          const effectiveSpeed = game.zen.eyeSpeed * proximityMultiplier;
+          
+          game.zen.eye.position.add(toPlayer.multiplyScalar(effectiveSpeed * dt));
+        } else {
+          if (game.zen.refusing) {
+            refuseSuccess();
+          } else {
+            zenDeath();
+          }
+        }
+      } else {
+        // Hide REFUSE text when eye is frozen or not active
+        document.getElementById('zen-refuse-text').style.display = 'none';
+      }
+      
+      if (game.zen.eyeFrozen) {
+        game.zen.eyeFreezeTimer -= dt;
+        if (game.zen.eyeFreezeTimer <= 0) {
+          game.zen.eyeFrozen = false;
+        }
+      }
+      
+      if (game.zen.refusing) {
+        game.zen.refuseTimer -= dt;
+        if (game.zen.refuseTimer <= 0) {
+          game.zen.refusing = false;
+        }
+      }
+      
+      // Spawn crucifix only when PERFECT rank AND all tasks complete
+      if (game.zen.rank === 'PERFECT' && !game.zen.crucifixSpawned && checkTasksComplete()) {
+        spawnCrucifix();
+      }
+      
+      if (game.zen.crucifix) {
+        const dist = game.camera.position.distanceTo(game.zen.crucifix.position);
+        if (dist < 3) {
+          collectCrucifix();
+        }
+      }
+      
+      updateZenUI();
+    }
+    
+    function progressRank() {
+      const ranks = ['SUPER F', 'F', 'D', 'C', 'B', 'A', 'S', 'S+', 'SSS', 'Z', 'Z+', 'ZZZ', 'PERFECT'];
+      const currentIndex = ranks.indexOf(game.zen.rank);
+      
+      console.log("RANK PROGRESSION:", game.zen.rank, "->", ranks[currentIndex + 1]); // Debug
+      
+      if (currentIndex < ranks.length - 1) {
+        game.zen.rank = ranks[currentIndex + 1];
+        game.zen.rankTime = 0;
+        game.zen.nextRankThreshold += game.zen.rankIncrement;
+        
+        if (game.zen.rank === 'ZZZ') {
+          document.getElementById('zen-snooze').style.display = 'block';
+          setTimeout(() => {
+            document.getElementById('zen-snooze').style.display = 'none';
+          }, 3000);
+        }
+        
+        if (game.zen.rank === 'S') {
+          unlockAchievement('gninrubLlits');
+        }
+      }
+    }
+    
+    function activateZenRefuse() {
+      if (game.currentWeapon !== 'katana' || game.zen.refusing) return;
+      
+      console.log("ACTIVATING REFUSE!"); // Debug
+      
+      game.zen.refusing = true;
+      game.zen.refuseTimer = game.zen.refuseDuration;
+    }
+    
+    function refuseSuccess() {
+      console.log("REFUSE SUCCESS!"); // Debug
+      
+      game.zen.eyeFrozen = true;
+      game.zen.eyeFreezeTimer = 3.0; // REDUCED from 4.5 - less escape time!
+      game.stats.zenRefuses++;
+      
+      // Track ZEN refuses task
+      game.zen.tasks.refusesCompleted++;
+      updateTasksUI();
+      
+      // Increase eye speed each time you refuse - BRUTAL +8!
+      game.zen.eyeSpeed += game.zen.eyeSpeedIncrement;
+      console.log("Eye speed increased to:", game.zen.eyeSpeed); // Debug
+      
+      // KNOCKBACK EFFECT - Get flung back like hit by a truck!
+      if (game.zen.eye) {
+        const knockbackDir = game.camera.position.clone().sub(game.zen.eye.position);
+        knockbackDir.y = 0.3; // Slight upward component
+        knockbackDir.normalize();
+        
+        const knockbackForce = 40; // Strong knockback
+        game.player.velocity.add(knockbackDir.multiplyScalar(knockbackForce));
+        
+        console.log("KNOCKBACK APPLIED!"); // Debug
+      }
+      
+      // Stun all enemies for 1.5 seconds (REDUCED from 2!)
+      game.enemies.forEach(enemy => {
+        if (!enemy.userData.dead) {
+          enemy.userData.stunned = true;
+          enemy.userData.stunTimer = 1.5;
+        }
+      });
+      
+      // DEMONIC FLASH EFFECT
+      const demonicDuration = 0.8 + Math.random() * 0.7; // 0.8-1.5 seconds
+      
+      // Store original colors
+      const originalSkyColor = game.scene.background.getHex();
+      const originalFogColor = game.scene.fog.color.getHex();
+      
+      // Turn everything demonic (black and neon red)
+      game.scene.background.setHex(0x000000);
+      game.scene.fog.color.setHex(0x000000);
+      game.sky.material.color.setHex(0x000000);
+      
+      game.scene.children.forEach(child => {
+        if (child.geometry && child.geometry.type === 'PlaneGeometry' && child.rotation.x < 0) {
+          child.material.color.setHex(0x000000);
+        }
+      });
+      
+      game.platforms.forEach(platform => {
+        platform.material.color.setHex(0xff0000);
+        platform.material.emissive.setHex(0xff0000);
+        platform.material.emissiveIntensity = 2;
+      });
+      
+      game.walls.forEach(wall => {
+        wall.material.color.setHex(0xff0000);
+        wall.material.emissive.setHex(0xff0000);
+        wall.material.emissiveIntensity = 2;
+      });
+      
+      game.obstacles.forEach(obstacle => {
+        obstacle.material.color.setHex(0xff0000);
+        obstacle.material.emissive.setHex(0xff0000);
+        obstacle.material.emissiveIntensity = 2;
+      });
+      
+      // Show YOU'RE PERSISTENT text
+      document.getElementById('zen-persistent-text').style.display = 'block';
+      
+      // Return to normal after demonic duration
+      setTimeout(() => {
+        // Restore ZEN colors
+        game.scene.background.setHex(0x1a0033);
+        game.scene.fog.color.setHex(0x1a0033);
+        game.sky.material.color.setHex(0x1a0033);
+        
+        game.scene.children.forEach(child => {
+          if (child.geometry && child.geometry.type === 'PlaneGeometry' && child.rotation.x < 0) {
+            child.material.color.setHex(0x663399);
+          }
+        });
+        
+        game.platforms.forEach(platform => {
+          platform.material.color.setHex(0x664488);
+          platform.material.emissive.setHex(0x000000);
+          platform.material.emissiveIntensity = 0;
+        });
+        
+        game.walls.forEach(wall => {
+          wall.material.color.setHex(0x775599);
+          wall.material.emissive.setHex(0x000000);
+          wall.material.emissiveIntensity = 0;
+        });
+        
+        game.obstacles.forEach(obstacle => {
+          obstacle.material.color.setHex(0x553377);
+          obstacle.material.emissive.setHex(0x000000);
+          obstacle.material.emissiveIntensity = 0;
+        });
+        
+        // Hide persistent text
+        document.getElementById('zen-persistent-text').style.display = 'none';
+      }, demonicDuration * 1000);
+      
+      if (game.stats.zenRefuses >= 10) {
+        unlockAchievement('namowEht');
+      }
+    }
+    
+    function spawnCrucifix() {
+      const crucifixGeo = new THREE.BoxGeometry(1, 3, 0.5);
+      const crucifixMat = new THREE.MeshBasicMaterial({
+        color: 0xFFFFFF,
+        emissive: 0xFFFFFF,
+        emissiveIntensity: 2
+      });
+      const crucifix = new THREE.Mesh(crucifixGeo, crucifixMat);
+      
+      crucifix.position.set(0, 10, 0);
+      
+      game.scene.add(crucifix);
+      game.zen.crucifix = crucifix;
+      game.zen.crucifixSpawned = true;
+    }
+    
+    function collectCrucifix() {
+      game.scene.background = new THREE.Color(0xFFFFFF);
+      game.sky.material.color.setHex(0xFFFFFF);
+      game.scene.fog = new THREE.Fog(0xFFFFFF, 50, 400);
+      
+      game.enemies.forEach(enemy => game.scene.remove(enemy));
+      game.enemies = [];
+      
+      if (game.zen.eye) {
+        game.scene.remove(game.zen.eye);
+        game.zen.eye = null;
+        game.zen.eyeActive = false;
+      }
+      
+      setTimeout(() => {
+        unlockAchievement('uoyPlehLli');
+        exitZenMode();
+        gameOver();
+      }, 2000);
+    }
+    
+    function zenDeath() {
+      exitZenMode();
+      gameOver();
+    }
+    
+    function exitZenMode() {
+      game.zen.enabled = false;
+      game.zen.eyeActive = false;
+      
+      document.getElementById('zen-ui').style.display = 'none';
+      document.getElementById('zen-snooze').style.display = 'none';
+      document.getElementById('kill-counter').style.display = 'block';
+      
+      if (game.zen.crack) {
+        game.scene.remove(game.zen.crack);
+        game.zen.crack = null;
+      }
+      
+      if (game.zen.eye) {
+        game.scene.remove(game.zen.eye);
+        game.zen.eye = null;
+      }
+      
+      if (game.zen.crucifix) {
+        game.scene.remove(game.zen.crucifix);
+        game.zen.crucifix = null;
+      }
+      
+      game.scene.background = new THREE.Color(0x87CEEB);
+      game.sky.material.color.setHex(0x87CEEB);
+      game.scene.fog = new THREE.Fog(0x87CEEB, 50, 400);
+      
+      const colors = [0xFF6B6B, 0x4ECDC4, 0xFFE66D, 0xFF8E53, 0x95E1D3];
+      game.platforms.forEach(platform => {
+        platform.material.color.setHex(colors[Math.floor(Math.random() * colors.length)]);
+      });
+      
+      game.walls.forEach(wall => {
+        wall.material.color.setHex(colors[Math.floor(Math.random() * colors.length)]);
+      });
+      
+      game.obstacles.forEach(obstacle => {
+        obstacle.material.color.setHex(0xFF6B6B);
+      });
+      
+      game.scene.children.forEach(child => {
+        if (child.geometry && child.geometry.type === 'PlaneGeometry' && child.rotation.x < 0) {
+          child.material.color.setHex(0x90EE90);
+        }
+      });
+      
+      game.enemies.forEach(enemy => {
+        enemy.material.color.setHex(0xFF0000);
+        enemy.material.emissive.setHex(0x440000);
+        enemy.material.emissiveIntensity = 0.5;
+      });
+    }
+    
+    function updateZenUI() {
+      document.getElementById('zen-rank').textContent = game.zen.rank;
+      document.getElementById('zen-time').textContent = `Time: ${Math.floor(game.zen.survivalTime)}s`;
+      document.getElementById('zen-kills').textContent = `Kills: ${game.kills}`;
+    }
+
+    // Create parkour environment
+    function createEnvironment() {
+      const colors = [0xFF6B6B, 0x4ECDC4, 0xFFE66D, 0xFF8E53, 0x95E1D3];
+      
+      // Floating platforms
+      for (let i = 0; i < 60; i++) {
+        const size = 8 + Math.random() * 12;
+        const platformGeo = new THREE.BoxGeometry(size, 1, size);
+        const platformMat = new THREE.MeshStandardMaterial({
+          color: colors[Math.floor(Math.random() * colors.length)],
+          roughness: 0.5,
+          metalness: 0.3
+        });
+        const platform = new THREE.Mesh(platformGeo, platformMat);
+        
+        const angle = Math.random() * Math.PI * 2;
+        const distance = 20 + Math.random() * 150;
+        platform.position.set(
+          Math.cos(angle) * distance,
+          5 + Math.random() * 40,
+          Math.sin(angle) * distance
+        );
+        
+        platform.castShadow = true;
+        platform.receiveShadow = true;
+        platform.userData.isCollidable = true;
+        game.scene.add(platform);
+        game.platforms.push(platform);
+      }
+      
+      // Walls for wall-running
+      for (let i = 0; i < 30; i++) {
+        const wallGeo = new THREE.BoxGeometry(15, 25, 2);
+        const wallMat = new THREE.MeshStandardMaterial({
+          color: colors[Math.floor(Math.random() * colors.length)],
+          roughness: 0.6
+        });
+        const wall = new THREE.Mesh(wallGeo, wallMat);
+        
+        const angle = Math.random() * Math.PI * 2;
+        const distance = 30 + Math.random() * 120;
+        wall.position.set(
+          Math.cos(angle) * distance,
+          12,
+          Math.sin(angle) * distance
+        );
+        wall.rotation.y = Math.random() * Math.PI * 2;
+        
+        wall.castShadow = true;
+        wall.receiveShadow = true;
+        wall.userData.isCollidable = true;
+        game.scene.add(wall);
+        game.walls.push(wall);
+      }
+      
+      // Obstacles (to slide under or jump over)
+      for (let i = 0; i < 20; i++) {
+        const obstacleGeo = new THREE.BoxGeometry(3, 4, 8);
+        const obstacleMat = new THREE.MeshStandardMaterial({
+          color: 0xFF6B6B,
+          roughness: 0.7
+        });
+        const obstacle = new THREE.Mesh(obstacleGeo, obstacleMat);
+        
+        const angle = Math.random() * Math.PI * 2;
+        const distance = 15 + Math.random() * 100;
+        obstacle.position.set(
+          Math.cos(angle) * distance,
+          2,
+          Math.sin(angle) * distance
+        );
+        
+        obstacle.castShadow = true;
+        obstacle.receiveShadow = true;
+        obstacle.userData.isCollidable = true;
+        game.scene.add(obstacle);
+        game.obstacles.push(obstacle);
+      }
+    }
+
+    // Enemy spawning
+    function spawnEnemy() {
+      const enemyGeo = new THREE.BoxGeometry(2, 2, 2);
+      
+      // Determine enemy color based on game mode
+      let enemyColor, enemyEmissive, enemyEmissiveIntensity;
+      if (game.zen.enabled) {
+        enemyColor = 0xFFFFFF;
+        enemyEmissive = 0xFFFFFF;
+        enemyEmissiveIntensity = 0.5;
+      } else if (game.reprieve.enabled) {
+        enemyColor = 0x00FFFF;
+        enemyEmissive = 0x00FFFF;
+        enemyEmissiveIntensity = 1.0;
+      } else {
+        enemyColor = 0xFF0000;
+        enemyEmissive = 0x440000;
+        enemyEmissiveIntensity = game.neonMode ? 1.5 : 0.5;
+      }
+      
+      const enemyMat = new THREE.MeshStandardMaterial({
+        color: enemyColor,
+        emissive: enemyEmissive,
+        emissiveIntensity: enemyEmissiveIntensity
+      });
+      const enemy = new THREE.Mesh(enemyGeo, enemyMat);
+      
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 40 + Math.random() * 80;
+      enemy.position.set(
+        game.camera.position.x + Math.cos(angle) * distance,
+        2,
+        game.camera.position.z + Math.sin(angle) * distance
+      );
+      
+      enemy.castShadow = true;
+      enemy.userData = {
+        health: 100,
+        maxHealth: 100,
+        speed: 15 + Math.random() * 10, // MUCH FASTER - was 8, now 15-25
+        dead: false,
+        respawnTime: 0
+      };
+      
+      game.scene.add(enemy);
+      game.enemies.push(enemy);
+    }
+
+    // Particle system
+    function createParticles(position, color, count, speed) {
+      for (let i = 0; i < count; i++) {
+        const particleGeo = new THREE.SphereGeometry(0.1, 4, 4);
+        const particleMat = new THREE.MeshBasicMaterial({ color });
+        const particle = new THREE.Mesh(particleGeo, particleMat);
+        
+        particle.position.copy(position);
+        particle.userData = {
+          velocity: new THREE.Vector3(
+            (Math.random() - 0.5) * speed,
+            Math.random() * speed,
+            (Math.random() - 0.5) * speed
+          ),
+          life: 1.0,
+          decay: 0.02
+        };
+        
+        game.scene.add(particle);
+        game.particles.push(particle);
+      }
+    }
+
+    // Explosion effect
+    function createExplosion(position, radius, damage) {
+      // Visual explosion
+      const explosionGeo = new THREE.SphereGeometry(1, 16, 16);
+      const explosionMat = new THREE.MeshBasicMaterial({
+        color: 0xFF4500,
+        transparent: true,
+        opacity: 1
+      });
+      const explosion = new THREE.Mesh(explosionGeo, explosionMat);
+      explosion.position.copy(position);
+      
+      game.scene.add(explosion);
+      game.explosions.push({
+        mesh: explosion,
+        maxRadius: radius,
+        currentRadius: 1,
+        growSpeed: radius * 3,
+        life: 0.5
+      });
+      
+      // Particles
+      createParticles(position, 0xFF4500, 30, 20);
+      
+      // Damage enemies
+      game.enemies.forEach(enemy => {
+        if (enemy.userData.dead) return;
+        const dist = enemy.position.distanceTo(position);
+        if (dist <= radius) {
+          enemy.userData.health -= damage;
+          if (enemy.userData.health <= 0) {
+            killEnemy(enemy);
+          }
+        }
+      });
+    }
+
+    // Kill enemy with effects
+    function killEnemy(enemy) {
+      enemy.userData.dead = true;
+      createParticles(enemy.position, 0xFF0000, 20, 15);
+      game.scene.remove(enemy);
+      
+      const index = game.enemies.indexOf(enemy);
+      if (index > -1) {
+        game.enemies.splice(index, 1);
+      }
+      
+      game.kills++;
+      game.score += 25;
+      document.getElementById('kills').textContent = game.kills;
+      document.getElementById('score').textContent = game.score;
+      
+      // Track achievement stats
+      if (!game.player.onGround) {
+        game.stats.airKills++;
+      }
+      if (game.player.sliding) {
+        game.stats.slideKills++;
+      }
+      
+      // Track ZEN kills
+      if (game.zen.enabled && game.zen.crackTouched) {
+        game.zen.tasks.enemiesKilled++;
+        updateTasksUI();
+      }
+      
+      checkAchievements();
+      
+      // Spawn new enemy after delay
+      setTimeout(() => spawnEnemy(), 3000);
+    }
+
+    // Shooting
+    function shoot() {
+      const now = performance.now() / 1000;
+      
+      if (game.currentWeapon === 'revolver') {
+        const weapon = game.weapons.revolver;
+        if (weapon.reloading || now - weapon.lastShot < weapon.fireRate) return;
+        if (weapon.ammo <= 0) {
+          startReload('revolver');
+          return;
+        }
+        
+        weapon.ammo--;
+        weapon.lastShot = now;
+        
+        // Shoot projectile
+        const direction = new THREE.Vector3();
+        game.camera.getWorldDirection(direction);
+        
+        const projectileGeo = new THREE.SphereGeometry(0.2, 8, 8);
+        const projectileMat = new THREE.MeshBasicMaterial({
+          color: 0xFFFF00,
+          emissive: 0xFFFF00
+        });
+        const projectile = new THREE.Mesh(projectileGeo, projectileMat);
+        projectile.position.copy(game.camera.position);
+        
+        game.scene.add(projectile);
+        game.projectiles.push({
+          mesh: projectile,
+          velocity: direction.multiplyScalar(150),
+          damage: weapon.damage,
+          life: 3,
+          type: 'bullet'
+        });
+        
+        updateUI();
+      }
+      else if (game.currentWeapon === 'rocket') {
+        const weapon = game.weapons.rocket;
+        if (weapon.reloading || now - weapon.lastShot < weapon.fireRate) return;
+        if (weapon.ammo <= 0) {
+          startReload('rocket');
+          return;
+        }
+        
+        weapon.ammo--;
+        weapon.lastShot = now;
+        
+        const direction = new THREE.Vector3();
+        game.camera.getWorldDirection(direction);
+        
+        const rocketGeo = new THREE.CylinderGeometry(0.3, 0.3, 1.5, 8);
+        const rocketMat = new THREE.MeshBasicMaterial({
+          color: 0xFF4500,
+          emissive: 0xFF4500
+        });
+        const rocket = new THREE.Mesh(rocketGeo, rocketMat);
+        rocket.position.copy(game.camera.position);
+        rocket.quaternion.setFromUnitVectors(
+          new THREE.Vector3(0, 1, 0),
+          direction.clone().normalize()
+        );
+        
+        game.scene.add(rocket);
+        game.projectiles.push({
+          mesh: rocket,
+          velocity: direction.multiplyScalar(80),
+          damage: weapon.damage,
+          explosionRadius: weapon.explosionRadius,
+          life: 5,
+          type: 'rocket'
+        });
+        
+        updateUI();
+      }
+      else if (game.currentWeapon === 'katana') {
+        const weapon = game.weapons.katana;
+        if (now - weapon.lastSlash < weapon.slashRate) return;
+        
+        weapon.lastSlash = now;
+        katanaSlash();
+      }
+    }
+
+    // Katana mechanics
+    function katanaSlash() {
+      const raycaster = new THREE.Raycaster();
+      const direction = new THREE.Vector3();
+      game.camera.getWorldDirection(direction);
+      raycaster.set(game.camera.position, direction);
+      
+      // Create visible slash effect
+      const slashGeo = new THREE.PlaneGeometry(3, 0.3);
+      const slashMat = new THREE.MeshBasicMaterial({
+        color: 0x00FFFF,
+        transparent: true,
+        opacity: 0.8,
+        side: THREE.DoubleSide
+      });
+      const slash = new THREE.Mesh(slashGeo, slashMat);
+      
+      const slashPos = game.camera.position.clone();
+      slashPos.add(direction.clone().multiplyScalar(2.5));
+      slash.position.copy(slashPos);
+      slash.quaternion.copy(game.camera.quaternion);
+      
+      // Random rotation for variety
+      slash.rotateZ(Math.random() * Math.PI);
+      
+      game.scene.add(slash);
+      game.katanaSlashes.push({
+        mesh: slash,
+        life: 0.2,
+        fadeSpeed: 4
+      });
+      
+      const hits = raycaster.intersectObjects(game.enemies);
+      if (hits.length > 0 && hits[0].distance <= 5) {
+        const enemy = hits[0].object;
+        if (!enemy.userData.dead) {
+          enemy.userData.health -= game.weapons.katana.damage;
+          createParticles(hits[0].point, 0xFF0000, 8, 10);
+          
+          if (enemy.userData.health <= 0) {
+            killEnemy(enemy);
+          }
+        }
+      }
+    }
+
+    function startKatanaCombo() {
+      const weapon = game.weapons.katana;
+      const now = performance.now() / 1000;
+      
+      if (weapon.comboActive || now < weapon.cooldownEnd) return;
+      
+      weapon.comboActive = true;
+      weapon.comboStart = now;
+      weapon.hitsDone = 0;
+      weapon.cooldownEnd = now + weapon.comboDuration + weapon.comboCooldown;
+      
+      // Track katana combo usage
+      game.stats.katanaCombosUsed++;
+      checkAchievements();
+    }
+
+    function updateKatanaCombo(dt) {
+      const weapon = game.weapons.katana;
+      if (!weapon.comboActive) return;
+      
+      const now = performance.now() / 1000;
+      const elapsed = now - weapon.comboStart;
+      
+      if (elapsed >= weapon.comboDuration) {
+        weapon.comboActive = false;
+        
+        // Final explosion
+        const explosionPos = game.camera.position.clone();
+        const direction = new THREE.Vector3();
+        game.camera.getWorldDirection(direction);
+        explosionPos.add(direction.multiplyScalar(3));
+        
+        setTimeout(() => {
+          createExplosion(explosionPos, 12, 999);
+        }, 1000);
+        
+        return;
+      }
+      
+      // Do rapid slashes
+      const hitsNeeded = Math.floor((elapsed / weapon.comboDuration) * weapon.comboHits);
+      if (hitsNeeded > weapon.hitsDone) {
+        weapon.hitsDone = hitsNeeded;
+        
+        const raycaster = new THREE.Raycaster();
+        const direction = new THREE.Vector3();
+        game.camera.getWorldDirection(direction);
+        raycaster.set(game.camera.position, direction);
+        
+        const hits = raycaster.intersectObjects(game.enemies);
+        if (hits.length > 0 && hits[0].distance <= 5) {
+          const enemy = hits[0].object;
+          if (!enemy.userData.dead) {
+            enemy.userData.health -= weapon.comboDamage / weapon.comboHits;
+            createParticles(hits[0].point, 0xFF00FF, 5, 8);
+            
+            if (enemy.userData.health <= 0) {
+              killEnemy(enemy);
+            }
+          }
+        }
+      }
+    }
+
+    // Grappling hook
+    function fireGrapple() {
+      if (game.weapons.grapple.active) {
+        // Detach
+        detachGrapple();
+        return;
+      }
+      
+      const raycaster = new THREE.Raycaster();
+      const direction = new THREE.Vector3();
+      game.camera.getWorldDirection(direction);
+      raycaster.set(game.camera.position, direction);
+      
+      const allObjects = [...game.platforms, ...game.walls];
+      const hits = raycaster.intersectObjects(allObjects);
+      
+      if (hits.length > 0 && hits[0].distance <= game.weapons.grapple.maxDistance) {
+        game.weapons.grapple.active = true;
+        game.weapons.grapple.point.copy(hits[0].point);
+        
+        // Track grapple usage
+        game.stats.totalGrapples++;
+        checkAchievements();
+        
+        // Create visual BLACK line (thick and visible)
+        const lineGeo = new THREE.BufferGeometry().setFromPoints([
+          game.camera.position,
+          game.weapons.grapple.point
+        ]);
+        const lineMat = new THREE.LineBasicMaterial({
+          color: 0x000000,
+          linewidth: 5,
+          opacity: 1.0
+        });
+        game.weapons.grapple.line = new THREE.Line(lineGeo, lineMat);
+        game.scene.add(game.weapons.grapple.line);
+        
+        // Add a glowing sphere at the grapple point for visibility
+        const pointGeo = new THREE.SphereGeometry(0.3, 8, 8);
+        const pointMat = new THREE.MeshBasicMaterial({
+          color: 0x00FFFF,
+          emissive: 0x00FFFF,
+          emissiveIntensity: 2
+        });
+        const pointMesh = new THREE.Mesh(pointGeo, pointMat);
+        pointMesh.position.copy(game.weapons.grapple.point);
+        game.scene.add(pointMesh);
+        game.weapons.grapple.pointMarker = pointMesh;
+      }
+    }
+
+    function updateGrapple(dt) {
+      if (!game.weapons.grapple.active) return;
+      
+      const toPoint = game.weapons.grapple.point.clone().sub(game.camera.position);
+      const distance = toPoint.length();
+      
+      // Auto-detach when close
+      if (distance < 3) {
+        detachGrapple();
+        return;
+      }
+      
+      // Pull player toward the grapple point
+      const pullDirection = toPoint.normalize();
+      const pullForce = game.weapons.grapple.pullSpeed;
+      game.player.velocity.add(pullDirection.multiplyScalar(pullForce * dt));
+      
+      // Update line position
+      if (game.weapons.grapple.line) {
+        game.weapons.grapple.line.geometry.setFromPoints([
+          game.camera.position,
+          game.weapons.grapple.point
+        ]);
+      }
+    }
+
+    function detachGrapple() {
+      game.weapons.grapple.active = false;
+      if (game.weapons.grapple.line) {
+        game.scene.remove(game.weapons.grapple.line);
+        game.weapons.grapple.line = null;
+      }
+      if (game.weapons.grapple.pointMarker) {
+        game.scene.remove(game.weapons.grapple.pointMarker);
+        game.weapons.grapple.pointMarker = null;
+      }
+    }
+
+    // Reload
+    function startReload(weaponName) {
+      const weapon = game.weapons[weaponName];
+      if (weapon.reloading || weapon.ammo === weapon.maxAmmo) return;
+      
+      weapon.reloading = true;
+      weapon.reloadStart = performance.now() / 1000;
+      updateUI();
+    }
+
+    function updateReloads() {
+      const now = performance.now() / 1000;
+      
+      ['revolver', 'rocket'].forEach(weaponName => {
+        const weapon = game.weapons[weaponName];
+        if (weapon.reloading && now - weapon.reloadStart >= weapon.reloadTime) {
+          weapon.reloading = false;
+          weapon.ammo = weapon.maxAmmo;
+          updateUI();
+        }
+      });
+    }
+
+    // Movement
+    function updateMovement(dt) {
+      const forward = new THREE.Vector3();
+      game.camera.getWorldDirection(forward);
+      forward.y = 0;
+      forward.normalize();
+      
+      const right = new THREE.Vector3();
+      right.crossVectors(forward, new THREE.Vector3(0, 1, 0));
+      
+      let moveDir = new THREE.Vector3();
+      if (game.keys['KeyW']) moveDir.add(forward);
+      if (game.keys['KeyS']) moveDir.sub(forward);
+      if (game.keys['KeyA']) moveDir.sub(right);
+      if (game.keys['KeyD']) moveDir.add(right);
+      
+      if (moveDir.lengthSq() > 0) moveDir.normalize();
+      
+      // Use toggle state for sprinting
+      const isSprinting = game.player.sprintToggled;
+      let speed = game.player.speed;
+      if (isSprinting) {
+        speed *= game.player.sprintMultiplier;
+      }
+      
+      // Handle slide toggling
+      if (game.player.slideToggled && isSprinting && game.player.onGround && !game.player.sliding && moveDir.lengthSq() > 0) {
+        // Start sliding (only when sprint is on and moving)
+        game.player.sliding = true;
+        game.player.slideSpeed = speed + game.player.slideBoost; // Initial slide speed
+        game.player.slideTimer = 3.5; // 3.5 second slide duration
+        game.player.crouching = false;
+        document.getElementById('slide-indicator').style.display = 'block';
+      } else if (game.player.slideToggled && !isSprinting) {
+        // If trying to slide without sprint, just crouch
+        game.player.crouching = true;
+        game.player.sliding = false;
+        document.getElementById('slide-indicator').style.display = 'none';
+      } else if (!game.player.slideToggled) {
+        // Slide toggle off
+        game.player.crouching = false;
+        game.player.sliding = false;
+        document.getElementById('slide-indicator').style.display = 'none';
+      }
+      
+      // Update camera height based on state
+      let targetCameraOffset = game.player.normalCameraHeight;
+      if (game.player.sliding) {
+        targetCameraOffset = game.player.slideCameraHeight;
+      } else if (game.player.crouching) {
+        targetCameraOffset = game.player.crouchCameraHeight;
+      }
+      
+      game.currentCameraOffset = THREE.MathUtils.lerp(
+        game.currentCameraOffset,
+        targetCameraOffset,
+        10 * dt
+      );
+      
+      // Handle slide physics with 3.5 second timer and friction
+      if (game.player.sliding) {
+        game.player.slideTimer -= dt;
+        
+        // Calculate slide progress (0 to 1, where 1 is fully depleted)
+        const slideProgress = 1 - (game.player.slideTimer / 3.5);
+        
+        // Apply strong friction that brings slide to complete stop at 3.5 seconds
+        game.player.slideSpeed -= game.player.slideFriction * dt;
+        
+        // If timer runs out, come to complete stop
+        if (game.player.slideTimer <= 0) {
+          game.player.sliding = false;
+          game.player.slideToggled = false; // Auto-untoggle when slide ends
+          game.player.slideSpeed = 0;
+          document.getElementById('slide-indicator').style.display = 'none';
+        } else {
+          // Apply slide movement in the direction we're moving
+          const slideVel = moveDir.clone().multiplyScalar(Math.max(0, game.player.slideSpeed));
+          game.player.velocity.x = THREE.MathUtils.lerp(game.player.velocity.x, slideVel.x, 8 * dt);
+          game.player.velocity.z = THREE.MathUtils.lerp(game.player.velocity.z, slideVel.z, 8 * dt);
+        }
+      } else {
+        // Normal movement (not sliding)
+        const targetVel = moveDir.multiplyScalar(speed);
+        game.player.velocity.x = THREE.MathUtils.lerp(game.player.velocity.x, targetVel.x, 12 * dt);
+        game.player.velocity.z = THREE.MathUtils.lerp(game.player.velocity.z, targetVel.z, 12 * dt);
+      }
+      
+      // Gravity
+      if (!game.player.onGround && !game.weapons.grapple.active) {
+        game.player.velocity.y -= game.player.gravity * dt;
+        game.player.velocity.y = Math.max(game.player.velocity.y, -game.player.maxFallSpeed);
+      }
+      
+      // Ground check
+      checkGround();
+      
+      // Wall running
+      checkWallRun();
+      
+      // Store old position for collision resolution
+      const oldPosition = game.camera.position.clone();
+      
+      // Apply velocity
+      game.camera.position.add(game.player.velocity.clone().multiplyScalar(dt));
+      
+      // Apply camera height offset
+      game.camera.position.y += game.currentCameraOffset;
+      
+      // Check collisions with walls and obstacles
+      checkCollisions(oldPosition);
+      
+      // Update speed display
+      const horizontalSpeed = Math.sqrt(
+        game.player.velocity.x ** 2 + game.player.velocity.z ** 2
+      );
+      document.getElementById('speed-value').textContent = Math.round(horizontalSpeed);
+    }
+
+    function checkCollisions(oldPosition) {
+      const wallsAndObstacles = [...game.walls, ...game.obstacles];
+      const playerRadius = 0.6;
+      const playerHeight = 2;
+      
+      for (let obj of wallsAndObstacles) {
+        if (!obj.userData.isCollidable) continue;
+        
+        const box = new THREE.Box3().setFromObject(obj);
+        
+        // Create player bounding box
+        const playerBox = new THREE.Box3(
+          new THREE.Vector3(
+            game.camera.position.x - playerRadius,
+            game.camera.position.y - playerHeight,
+            game.camera.position.z - playerRadius
+          ),
+          new THREE.Vector3(
+            game.camera.position.x + playerRadius,
+            game.camera.position.y + 0.2,
+            game.camera.position.z + playerRadius
+          )
+        );
+        
+        if (box.intersectsBox(playerBox)) {
+          // Calculate push-back direction
+          const objCenter = new THREE.Vector3();
+          box.getCenter(objCenter);
+          
+          const playerPos = new THREE.Vector2(game.camera.position.x, game.camera.position.z);
+          const objPos = new THREE.Vector2(objCenter.x, objCenter.z);
+          
+          const pushDir = new THREE.Vector2().subVectors(playerPos, objPos).normalize();
+          
+          // Only push horizontally, preserve vertical movement
+          const pushStrength = 0.3;
+          game.camera.position.x += pushDir.x * pushStrength;
+          game.camera.position.z += pushDir.y * pushStrength;
+          
+          // Dampen horizontal velocity only slightly
+          game.player.velocity.x *= 0.8;
+          game.player.velocity.z *= 0.8;
+          
+          return;
+        }
+      }
+    }
+
+    function checkGround() {
+      const raycaster = new THREE.Raycaster();
+      const checkPos = game.camera.position.clone();
+      checkPos.y -= game.currentCameraOffset; // Adjust for camera offset
+      raycaster.set(checkPos, new THREE.Vector3(0, -1, 0));
+      
+      const hits = raycaster.intersectObjects([...game.platforms, ...game.obstacles]);
+      
+      game.player.onGround = false;
+      
+      if (hits.length > 0 && hits[0].distance <= 2.2) {
+        game.player.onGround = true;
+        game.player.canDoubleJump = true;
+        
+        const correction = 2.2 - hits[0].distance;
+        game.camera.position.y += correction;
+        if (game.player.velocity.y < 0) {
+          game.player.velocity.y = 0;
+        }
+      } else {
+        // Check main ground plane
+        const groundHeight = 2 - game.currentCameraOffset;
+        if (game.camera.position.y <= groundHeight) {
+          game.camera.position.y = groundHeight;
+          game.player.onGround = true;
+          game.player.canDoubleJump = true;
+          if (game.player.velocity.y < 0) {
+            game.player.velocity.y = 0;
+          }
+        }
+      }
+    }
+
+    function checkWallRun() {
+      if (game.player.onGround) {
+        game.player.wallRunning = false;
+        return;
+      }
+      
+      const raycaster = new THREE.Raycaster();
+      const forward = new THREE.Vector3();
+      game.camera.getWorldDirection(forward);
+      forward.y = 0;
+      forward.normalize();
+      
+      const right = new THREE.Vector3();
+      right.crossVectors(forward, new THREE.Vector3(0, 1, 0));
+      
+      const directions = [right, right.clone().negate(), forward, forward.clone().negate()];
+      
+      for (let dir of directions) {
+        raycaster.set(game.camera.position, dir);
+        const hits = raycaster.intersectObjects([...game.walls, ...game.platforms]);
+        
+        if (hits.length > 0 && hits[0].distance <= 2) {
+          game.player.wallRunning = true;
+          game.player.wallNormal.copy(dir).negate();
+          game.player.velocity.y = Math.max(game.player.velocity.y, -3);
+          game.player.canDoubleJump = true;
+          return;
+        }
+      }
+      
+      game.player.wallRunning = false;
+    }
+
+    function jump() {
+      // ZEN MODE: infinite jumps
+      if (game.zen.enabled) {
+        game.player.velocity.y = game.player.jumpForce;
+        return;
+      }
+      
+      if (game.player.onGround) {
+        game.player.velocity.y = game.player.jumpForce;
+        game.player.onGround = false;
+        // Reset consecutive wall jumps when landing
+        game.stats.consecutiveWallJumps = 0;
+      } else if (game.player.wallRunning) {
+        // Wall jump
+        const jumpDir = game.player.wallNormal.clone();
+        jumpDir.y = 1;
+        jumpDir.normalize();
+        
+        game.player.velocity.add(jumpDir.multiplyScalar(game.player.jumpForce * 1.3));
+        game.player.wallRunning = false;
+        game.player.canDoubleJump = false;
+        
+        // Award points for wall jump
+        game.score += 50;
+        document.getElementById('score').textContent = game.score;
+        
+        // Track wall jump stats
+        game.stats.consecutiveWallJumps++;
+        game.stats.totalWallJumps++;
+        if (game.stats.consecutiveWallJumps > game.stats.maxConsecutiveWallJumps) {
+          game.stats.maxConsecutiveWallJumps = game.stats.consecutiveWallJumps;
+        }
+        
+        // Track ZEN wall jumps
+        if (game.zen.enabled && game.zen.crackTouched) {
+          game.zen.tasks.wallJumps++;
+          updateTasksUI();
+        }
+        
+        checkAchievements();
+      } else if (game.player.canDoubleJump) {
+        // Double jump
+        game.player.velocity.y = game.player.jumpForce * 0.9;
+        game.player.canDoubleJump = false;
+        // Reset consecutive wall jumps on double jump
+        game.stats.consecutiveWallJumps = 0;
+      }
+    }
+
+    // Update projectiles
+    function updateProjectiles(dt) {
+      for (let i = game.projectiles.length - 1; i >= 0; i--) {
+        const proj = game.projectiles[i];
+        proj.life -= dt;
+        
+        if (proj.life <= 0) {
+          game.scene.remove(proj.mesh);
+          game.projectiles.splice(i, 1);
+          continue;
+        }
+        
+        proj.mesh.position.add(proj.velocity.clone().multiplyScalar(dt));
+        
+        // Check collision with enemies
+        for (let enemy of game.enemies) {
+          if (enemy.userData.dead) continue;
+          
+          const dist = enemy.position.distanceTo(proj.mesh.position);
+          if (dist <= 1.5) {
+            if (proj.type === 'rocket') {
+              createExplosion(proj.mesh.position, proj.explosionRadius, proj.damage);
+            } else {
+              enemy.userData.health -= proj.damage;
+              createParticles(proj.mesh.position, 0xFFFF00, 5, 8);
+              
+              if (enemy.userData.health <= 0) {
+                killEnemy(enemy);
+              }
+            }
+            
+            game.scene.remove(proj.mesh);
+            game.projectiles.splice(i, 1);
+            break;
+          }
+        }
+        
+        // Check ground collision
+        if (proj.mesh.position.y <= 0) {
+          if (proj.type === 'rocket') {
+            createExplosion(proj.mesh.position, proj.explosionRadius, proj.damage);
+          }
+          game.scene.remove(proj.mesh);
+          game.projectiles.splice(i, 1);
+        }
+      }
+    }
+
+    // Update particles
+    function updateParticles(dt) {
+      for (let i = game.particles.length - 1; i >= 0; i--) {
+        const particle = game.particles[i];
+        
+        particle.userData.life -= particle.userData.decay;
+        particle.material.opacity = particle.userData.life;
+        
+        if (particle.userData.life <= 0) {
+          game.scene.remove(particle);
+          game.particles.splice(i, 1);
+          continue;
+        }
+        
+        particle.position.add(particle.userData.velocity.clone().multiplyScalar(dt));
+        particle.userData.velocity.y -= 20 * dt;
+      }
+    }
+
+    // Update explosions
+    function updateExplosions(dt) {
+      for (let i = game.explosions.length - 1; i >= 0; i--) {
+        const exp = game.explosions[i];
+        
+        exp.life -= dt;
+        
+        if (exp.life <= 0) {
+          game.scene.remove(exp.mesh);
+          game.explosions.splice(i, 1);
+          continue;
+        }
+        
+        exp.currentRadius += exp.growSpeed * dt;
+        exp.mesh.scale.setScalar(Math.min(exp.currentRadius, exp.maxRadius));
+        exp.mesh.material.opacity = exp.life * 2;
+      }
+    }
+    
+    // Update katana slashes
+    function updateKatanaSlashes(dt) {
+      for (let i = game.katanaSlashes.length - 1; i >= 0; i--) {
+        const slash = game.katanaSlashes[i];
+        
+        slash.life -= dt;
+        slash.mesh.material.opacity = slash.life * slash.fadeSpeed;
+        
+        if (slash.life <= 0) {
+          game.scene.remove(slash.mesh);
+          game.katanaSlashes.splice(i, 1);
+        }
+      }
+    }
+
+    // Update enemies
+    function updateEnemies(dt) {
+      game.enemies.forEach(enemy => {
+        if (enemy.userData.dead) return;
+        
+        // Handle stun
+        if (enemy.userData.stunned) {
+          enemy.userData.stunTimer -= dt;
+          if (enemy.userData.stunTimer <= 0) {
+            enemy.userData.stunned = false;
+          }
+          return; // Don't move while stunned
+        }
+        
+        const toPlayer = game.camera.position.clone().sub(enemy.position);
+        const distance = toPlayer.length();
+        
+        if (distance > 2) {
+          toPlayer.normalize();
+          enemy.position.add(toPlayer.multiplyScalar(enemy.userData.speed * dt));
+        } else {
+          // Damage player
+          game.player.health -= 15 * dt;
+          if (game.player.health <= 0) {
+            game.player.health = 0;
+            gameOver();
+          }
+          updateUI();
+        }
+      });
+    }
+    
+    // Game Over
+    function gameOver() {
+      // Update high score
+      if (game.score > game.highScore) {
+        game.highScore = game.score;
+        localStorage.setItem('veloci5y_highscore', game.highScore.toString());
+      }
+      
+      // Display game over screen
+      document.getElementById('final-score').textContent = game.score;
+      document.getElementById('final-kills').textContent = game.kills;
+      document.getElementById('high-score').textContent = game.highScore;
+      document.getElementById('game-over').style.display = 'block';
+      
+      // Unlock controls to show cursor
+      if (game.controls.isLocked) {
+        game.controls.unlock();
+      }
+    }
+
+    // Update UI
+    function updateUI() {
+      // Health
+      const healthPercent = (game.player.health / game.player.maxHealth) * 100;
+      document.getElementById('health-fill').style.width = healthPercent + '%';
+      
+      // Weapon
+      const weaponNames = {
+        revolver: 'REVOLVER',
+        rocket: 'ROCKET LAUNCHER',
+        grapple: 'GRAPPLING HOOK',
+        katana: 'KATANA'
+      };
+      document.getElementById('weapon-name').textContent = weaponNames[game.currentWeapon];
+      
+      // Ammo
+      const ammoDisplay = document.getElementById('ammo-display');
+      if (game.currentWeapon === 'revolver') {
+        const w = game.weapons.revolver;
+        ammoDisplay.innerHTML = w.reloading 
+          ? '<span class="cooldown">RELOADING...</span>'
+          : `${w.ammo} / ${w.maxAmmo}`;
+      } else if (game.currentWeapon === 'rocket') {
+        const w = game.weapons.rocket;
+        ammoDisplay.innerHTML = w.reloading 
+          ? '<span class="cooldown">RELOADING...</span>'
+          : `${w.ammo} / ${w.maxAmmo}`;
+      } else if (game.currentWeapon === 'grapple') {
+        ammoDisplay.textContent = game.weapons.grapple.active ? 'ATTACHED' : 'READY';
+      } else if (game.currentWeapon === 'katana') {
+        const w = game.weapons.katana;
+        const now = performance.now() / 1000;
+        if (now < w.cooldownEnd) {
+          const remaining = (w.cooldownEnd - now).toFixed(1);
+          ammoDisplay.innerHTML = `<span class="cooldown">COOLDOWN: ${remaining}s</span>`;
+        } else {
+          ammoDisplay.textContent = 'READY';
+        }
+      }
+    }
+
+    // Event handlers
+    function onKeyDown(e) {
+      // Toggle sprint on Shift press (only on first press, not repeat)
+      if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) {
+        game.player.sprintToggled = !game.player.sprintToggled;
+      }
+      
+      // Toggle slide on Ctrl press (only on first press, not repeat)
+      if ((e.code === 'ControlLeft' || e.code === 'ControlRight') && !e.repeat) {
+        game.player.slideToggled = !game.player.slideToggled;
+      }
+      
+      game.keys[e.code] = true;
+      
+      if (e.code === 'Space') {
+        jump();
+      }
+      
+      if (e.code === 'Digit1') game.currentWeapon = 'revolver';
+      if (e.code === 'Digit2') game.currentWeapon = 'rocket';
+      if (e.code === 'Digit3') game.currentWeapon = 'katana';
+      if (e.code === 'Digit4') game.currentWeapon = 'grapple';
+      
+      if (e.code === 'KeyR') {
+        if (game.currentWeapon === 'revolver') startReload('revolver');
+        if (game.currentWeapon === 'rocket') startReload('rocket');
+      }
+      
+      // Shift+N for neon mode toggle
+      if (e.code === 'KeyN' && (e.shiftKey) && !game.reprieve.enabled) {
+        game.neonMode = !game.neonMode;
+        toggleNeonMode();
+      }
+      
+      // P for parry in reprieve mode OR refuse in zen mode
+      if (e.code === 'KeyP' && game.reprieve.enabled) {
+        activateParry();
+      }
+      
+      if (e.code === 'KeyP' && game.zen.enabled) {
+        activateZenRefuse();
+      }
+      
+      updateUI();
+    }
+
+    function onKeyUp(e) {
+      game.keys[e.code] = false;
+    }
+
+    let mouseHoldTimer = 0;
+    let isHolding = false;
+
+    function onMouseDown(e) {
+      if (e.button !== 0) return;
+      game.mouseDown = true;
+      mouseHoldTimer = 0;
+      isHolding = false;
+      
+      if (game.currentWeapon === 'grapple') {
+        fireGrapple();
+      }
+    }
+
+    function onMouseUp(e) {
+      if (e.button !== 0) return;
+      game.mouseDown = false;
+      
+      // If it was a quick click (not a hold), do single action
+      if (!isHolding && game.currentWeapon === 'katana') {
+        shoot();
+      }
+    }
+
+    function onResize() {
+      game.camera.aspect = window.innerWidth / window.innerHeight;
+      game.camera.updateProjectionMatrix();
+      game.renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // Main game loop
+    function animate() {
+      requestAnimationFrame(animate);
+      
+      const now = performance.now() / 1000;
+      const dt = Math.min(0.05, now - game.lastTime);
+      game.lastTime = now;
+      
+      if (!game.controls.isLocked) return;
+      
+      // Handle mouse hold for katana combo
+      if (game.mouseDown && game.currentWeapon === 'katana') {
+        mouseHoldTimer += dt;
+        if (mouseHoldTimer > 0.3 && !isHolding) {
+          isHolding = true;
+          startKatanaCombo();
+        }
+      }
+      
+      // Shooting for guns
+      if (game.mouseDown && (game.currentWeapon === 'revolver' || game.currentWeapon === 'rocket')) {
+        shoot();
+      }
+      
+      updateMovement(dt);
+      updateGrapple(dt);
+      updateProjectiles(dt);
+      updateParticles(dt);
+      updateExplosions(dt);
+      updateKatanaSlashes(dt);
+      updateEnemies(dt);
+      updateReloads();
+      updateKatanaCombo(dt);
+      updateReprieveMode(dt);
+      updateZenMode(dt);
+      
+      game.renderer.render(game.scene, game.camera);
+    }
+
+    // Start the game
+    init();
+    game.lastTime = performance.now() / 1000;
+    animate();
+  </script>
+</body>
+</html>
